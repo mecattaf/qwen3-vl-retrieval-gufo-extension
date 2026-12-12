@@ -236,7 +236,7 @@ class Taps:
             lambda _m, a, kw: self.data.__setitem__("vision.embedding", (a[0] if a else kw["hidden_states"]).detach().clone()),
             with_kwargs=True))
         self.handles.append(v.patch_embed.register_forward_hook(rec("vision.patch_embed")))
-        for n in (8, 16, 24, last):  # output of blocks[n], 0-based
+        for n in [i for i in (8, 16, 24, last) if i <= last]:  # output of blocks[n], 0-based
             self.handles.append(v.blocks[n].register_forward_hook(rec(f"vision.block.{n}")))
         self.handles.append(v.merger.register_forward_hook(rec("vision.output")))
         for k, m in enumerate(v.deepstack_merger_list):
@@ -373,17 +373,24 @@ def capture(args, mode, model_dir, built, proc):
     import torch.nn.functional as F
     import transformers
     from transformers import Qwen3VLForConditionalGeneration
-    from transformers.models.qwen3_vl.modeling_qwen3_vl import Qwen3VLModel
     t0 = time.time()
-    if mode == "embedding":
-        full = Qwen3VLModel.from_pretrained(model_dir, torch_dtype=torch.float32)
-        model, head = full, None
-    else:
-        full = Qwen3VLForConditionalGeneration.from_pretrained(model_dir, torch_dtype=torch.float32)
-        model = full.model
+    # Both checkpoints store tensors as "model.visual.*" / "model.language_model.*" (+ "lm_head.weight" for the
+    # reranker). Qwen3VLModel.from_pretrained does not strip that prefix (measured: every weight silently
+    # re-initialised), so both modes load Qwen3VLForConditionalGeneration and use its .model, which is the
+    # Qwen3VLModel the official embedding script wraps. The embedding checkpoint has no lm_head: that
+    # unused head stays random and is dropped.
+    full, info = Qwen3VLForConditionalGeneration.from_pretrained(model_dir, torch_dtype=torch.float32,
+                                                                 output_loading_info=True)
+    bad = [k for k in info["missing_keys"] if k != "lm_head.weight"]
+    if bad or info["unexpected_keys"] or (mode == "rerank" and "lm_head.weight" in info["missing_keys"]):
+        raise SystemExit(f"checkpoint did not load cleanly: missing {bad[:5]} unexpected {info['unexpected_keys'][:5]}")
+    model = full.model
+    head = None
+    if mode == "rerank":
         w = full.lm_head.weight.data
         head = (w[YES_ID] - w[NO_ID]).to(torch.float32).clone()
         del w
+    full.lm_head = None
     model.eval()
     print(f"loaded {model_dir} in {time.time() - t0:.1f}s", flush=True)
     rev = ""
