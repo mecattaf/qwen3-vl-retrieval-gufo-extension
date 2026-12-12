@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "name": "qwen3_vl_retrieval",
+  "version": "0.1.0",
+  "api_version": ">= 0.3.76",
+  "entry": "qwen3_vl_retrieval_register",
+  "registration_target": "gufo_qwen3_vl_retrieval",
+  "depends": [],
+  "platforms": ["linux"],
+  "providers": [
+    {
+      "id": "qwen3-vl-embedding",
+      "capability": "embeddings",
+      "keys": ["safetensors:qwen3_vl_embedding"],
+      "model_ids": ["qwen3-vl-embedding-8b", "Qwen3-VL-Embedding-8B"],
+      "target": "gufo_qwen3_vl_retrieval_hip",
+      "entry": "qwen3_vl_retrieval_embedding_provider_register"
+    }
+  ],
+  "options": [
+    {
+      "name": "--qwen3-vl-instruction",
+      "type": "string",
+      "commands": ["serve embedding"],
+      "providers": ["qwen3-vl-embedding"],
+      "help": "System instruction of every embedding prompt (default: the checkpoint's own, \"Represent the user's input.\")"
+    },
+    {
+      "name": "--qwen3-vl-max-image-tokens",
+      "type": "integer",
+      "commands": ["serve embedding"],
+      "providers": ["qwen3-vl-embedding"],
+      "help": "Upper bound on the merged vision tokens of one image (default: the checkpoint's own bound, 1800)"
+    }
+  ],
+  "targets": {
+    "gufo_qwen3_vl_retrieval": { "requires": [] },
+    "gufo_qwen3_vl_retrieval_hip": { "requires": ["hip", "linux"] }
+  },
+  "models": [
+    {
+      "id": "qwen3-vl-embedding-8b",
+      "provider": "qwen3-vl-embedding",
+      "license": "apache-2.0",
+      "description": "Qwen3-VL-Embedding-8B, official BF16 safetensors: text and image inputs to 4096-wide embeddings",
+      "components": [
+        {
+          "role": "weights",
+          "option": "--model",
+          "install": "required",
+          "entry": ".",
+          "source": {
+            "hf": "Qwen/Qwen3-VL-Embedding-8B",
+            "revision": "2c4565515e0f265c6511776e7193b22c0968ddc7"
+          },
+          "include": [
+            "config.json",
+            "model-*.safetensors",
+            "model.safetensors.index.json",
+            "tokenizer.json",
+            "tokenizer_config.json",
+            "added_tokens.json",
+            "special_tokens_map.json",
+            "chat_template.jinja",
+            "preprocessor_config.json",
+            "video_preprocessor_config.json",
+            "config_sentence_transformers.json",
+            "modules.json",
+            "sentence_bert_config.json",
+            "1_Pooling/config.json"
+          ]
+        }
+      ]
+    }
+  ],
+  "licenses": ["LICENSE", "THIRD_PARTY_NOTICES.md"],
+  "production_paths": {
+    "include": ["**/*.cpp", "**/*.hpp", "**/*.hip", "extension.*", "cmake/*.cmake", "models.lock.json"],
+    "exclude": ["tests/", "functional/", "tools/", "docs/"]
+  },
+  "docs": {
+    "title": "Qwen3-VL-Embedding-8B and Qwen3-VL-Reranker-8B",
+    "inputs": "BF16 safetensors directory; text and image parts to embeddings",
+    "guide": "docs/qwen3-vl-retrieval.md"
+  },
+  "tests": [],
+  "test_labels": ["qwen3_vl_retrieval"],
+  "fixtures": "tests/fixtures/"
+}
