@@ -1,0 +1,7 @@
+{
+ "pillow": "12.2.0",
+ "numpy": "2.3.4",
+ "image_processor": "AutoImageProcessor (processor load failed: ImportError)",
+ "processor_class": "Qwen2VLImageProcessor",
+ "transformers": "4.57.1"
+}

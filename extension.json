@@ -35,7 +35,9 @@
   ],
   "targets": {
     "gufo_qwen3_vl_retrieval": { "requires": [] },
-    "gufo_qwen3_vl_retrieval_hip": { "requires": ["hip", "linux"] }
+    "gufo_qwen3_vl_retrieval_hip": { "requires": ["hip", "linux"] },
+    "qwen3_vl_retrieval_image_resize_test": { "requires": ["testing"], "role": "test" },
+    "qwen3_vl_retrieval_image_patch_test": { "requires": ["testing"], "role": "test" }
   },
   "models": [
     {
@@ -83,7 +85,10 @@
     "inputs": "BF16 safetensors directory; text and image parts to embeddings",
     "guide": "docs/qwen3-vl-retrieval.md"
   },
-  "tests": [],
+  "tests": [
+    { "target": "qwen3_vl_retrieval_image_resize_test", "ctest": "qwen3_vl_retrieval.resize", "check_pr": true },
+    { "target": "qwen3_vl_retrieval_image_patch_test", "ctest": "qwen3_vl_retrieval.patch", "check_pr": true }
+  ],
   "test_labels": ["qwen3_vl_retrieval"],
   "fixtures": "tests/fixtures/"
 }
