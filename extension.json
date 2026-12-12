@@ -75,6 +75,13 @@
         "testing"
       ],
       "role": "test"
+    },
+    "qwen3_vl_retrieval_engine_tables_test": {
+      "requires": [
+        "linux",
+        "testing"
+      ],
+      "role": "test"
     }
   },
   "models": [
@@ -154,6 +161,11 @@
     {
       "target": "qwen3_vl_retrieval_weights_test",
       "ctest": "qwen3_vl_retrieval.weights",
+      "check_pr": true
+    },
+    {
+      "target": "qwen3_vl_retrieval_engine_tables_test",
+      "ctest": "qwen3_vl_retrieval.engine_tables",
       "check_pr": true
     }
   ],
