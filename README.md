@@ -1,19 +1,100 @@
 # qwen3-vl-retrieval-gufo-extension
 
-A [Gufo](https://github.com/gufo-org/gufo) extension (`qwen3_vl_retrieval`)
-that serves Qwen3-VL-Embedding-8B, and in a later release
-Qwen3-VL-Reranker-8B, from the official BF16 safetensors on the GPU (HIP,
-gfx1151). Text and image inputs; the embedding is the last-token hidden state
-after the final norm, L2-normalised, 4096 wide.
+A [Gufo](https://github.com/gufo-org/gufo) extension (`qwen3_vl_retrieval`) that serves the Qwen3-VL retrieval
+models from the official BF16 safetensors on the GPU (HIP, gfx1151, for example AMD Strix Halo). Text and image
+inputs, one forward pass per input, no CPU provider.
 
-Status: work in progress. Written and CPU-tested: configuration check, probes,
-weight index. Everything else is in progress; see `docs/` for what has been
-measured. There is no CPU provider: the engine is HIP only.
+| Model | Served as | Command | Endpoint | Output |
+|---|---|---|---|---|
+| [Qwen3-VL-Embedding-8B](https://huggingface.co/Qwen/Qwen3-VL-Embedding-8B) | `qwen3-vl-embedding-8b` | `gufo serve embedding` | `POST /v1/embeddings` | 4096-wide, L2-normalised vector: the last token's hidden state after the final norm |
+| [Qwen3-VL-Reranker-8B](https://huggingface.co/Qwen/Qwen3-VL-Reranker-8B) | `qwen3-vl-reranker-8b` | `gufo serve rerank` | `POST /v1/rerank` | one relevance score in (0, 1) per document: sigmoid of the yes/no logit difference |
+
+This branch (`main`) carries the embedding provider. The reranker is on the `rerank` branch and joins `main`
+once it has been measured on the device (see `docs/STATUS.md`).
+
+**Status: nothing has run on the GPU yet.** The code is written and compiled for gfx1151; the host side (prompt
+building, tokenizer, image preprocessing) is tested on the CPU against an FP32 reference captured with the official
+model code. `docs/QUALITY.md` lists every gate and marks each device result "not yet measured";
+`docs/STATUS.md` says what is written, compiled, tested and captured, component by component.
+
+## Weights
+
+The weights are not part of this repository. Install them with Gufo's model installer, which pins the revision in
+`models.lock.json` (Apache-2.0, not gated, about 16.3 GB):
 
 ```
-gufo extension install <url>
-gufo serve embedding --model <Qwen3-VL-Embedding-8B directory>
+gufo model install qwen3-vl-embedding-8b
 ```
 
-Licence: MIT for this code, Apache-2.0 for the model files. See `LICENSE`,
-`THIRD_PARTY_NOTICES.md` and `UPSTREAM.md`.
+or download `Qwen/Qwen3-VL-Embedding-8B` yourself (revision `2c4565515e0f265c6511776e7193b22c0968ddc7`) and pass
+the directory to `--model`.
+
+## Build and install
+
+```
+gufo extension install https://github.com/mecattaf/qwen3-vl-retrieval-gufo-extension
+```
+
+builds the module with your Gufo's own SDK (HIP, hipBLAS and hipBLASLt from the host ROCm installation are
+required; configure stops with a message if one is missing). Gufo API 0.3.76 or newer.
+
+## Serve
+
+```
+gufo serve embedding --model <Qwen3-VL-Embedding-8B directory> --served-model-name qwen3-vl-embedding-8b --host 127.0.0.1 --port 8000
+```
+
+A text input:
+
+```
+curl -s http://127.0.0.1:8000/v1/embeddings -H 'Content-Type: application/json' \
+  -d '{"model": "qwen3-vl-embedding-8b", "input": "A cat is sleeping on the warm windowsill."}'
+```
+
+An image (a data URL here) with text:
+
+```
+curl -s http://127.0.0.1:8000/v1/embeddings -H 'Content-Type: application/json' -d '{
+  "model": "qwen3-vl-embedding-8b",
+  "input": [{"content": [
+    {"type": "image_url", "image_url": {"url": "data:image/png;base64,<base64 of the PNG>"}},
+    {"type": "text", "text": "A house under a blue sky."}]}]}'
+```
+
+Options (`--qwen3-vl-instruction`, `--qwen3-vl-max-image-tokens`) and the request fields that work are in
+`docs/qwen3-vl-retrieval.md`. The reranker, on the `rerank` branch:
+
+```
+gufo serve rerank --model <Qwen3-VL-Reranker-8B directory> --served-model-name qwen3-vl-reranker-8b --host 127.0.0.1 --port 8000
+curl -s http://127.0.0.1:8000/v1/rerank -H 'Content-Type: application/json' -d '{
+  "model": "qwen3-vl-reranker-8b",
+  "query": "How do I bake sourdough bread at home?",
+  "documents": ["Mix flour, water, salt and starter, let it rise overnight, then bake in a hot pot.",
+                "The Roman Republic gave way to the Empire after the civil wars."]}'
+```
+
+## Limits
+
+- GPU only (HIP, gfx1151). There is no CPU provider; without a supported GPU the provider does not register.
+- 8B checkpoints only; the 2B checkpoints are refused with a clear message at probe time.
+- 8192 tokens per input. Text and image parts; audio and video parts are refused.
+- Images: at most 32 per input; sides are resized to multiples of 32 within 4096 to 1800 x 1024 pixels (reranker:
+  1280 x 1024), alpha is composited over white.
+- One forward at a time per process, no batching; the instruction of the embedding is a server option, not a
+  request field (the host's request type has none at API 0.3.76).
+- The result is BF16 activations with FP32 accumulation, compared against an FP32 reference by the gates in
+  `docs/QUALITY.md`; those comparisons have not been made on a device yet.
+
+## Layout
+
+`src/engine` the Qwen3-VL forward on HIP; `src/text` tokenizer, prompts, truncation, mRoPE positions;
+`src/image` decode, resize and patch layout; `src/embedding` runner and provider; `tests/` CPU tests and the
+device golden test; `tests/fixtures/cases` the fixed inputs and `tests/fixtures/reference` the FP32 reference
+outputs; `tools/reference` the tools that produced them. `docs/ENGINE.md` describes the engine.
+
+## Credits and licence
+
+MIT for this code (`LICENSE`); the model files are Apache-2.0. The forward pass is adapted from Gufo's own
+Qwen3-VL text encoder (MIT); the prompt formats, image bounds and truncation follow the Qwen3-VL-Embedding and
+Qwen3-VL-Reranker scripts (Apache-2.0); the image resize follows Pillow's algorithm and the position and
+preprocessing rules follow Hugging Face transformers. Details: `THIRD_PARTY_NOTICES.md` and `UPSTREAM.md`.

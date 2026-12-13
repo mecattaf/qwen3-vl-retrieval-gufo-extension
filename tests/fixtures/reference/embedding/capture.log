@@ -26,9 +26,9 @@ built 24 embedding inputs in 0.1s
   m04_scene_text                     tier B tokens   221 grids 24x32      images 500x375->512x384
 `torch_dtype` is deprecated! Use `dtype` instead!
 Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards:  25%|██▌       | 1/4 [04:22<13:06, 262.18s/it]Loading checkpoint shards:  50%|█████     | 2/4 [07:49<07:39, 229.83s/it]Loading checkpoint shards:  75%|███████▌  | 3/4 [10:30<03:18, 198.36s/it]Loading checkpoint shards: 100%|██████████| 4/4 [11:24<00:00, 141.57s/it]Loading checkpoint shards: 100%|██████████| 4/4 [11:24<00:00, 171.20s/it]
-Some weights of Qwen3VLForConditionalGeneration were not initialized from the model checkpoint at /opt/models/weights/gufoext-qwen3-vl-embedding-8b and are newly initialized: ['lm_head.weight']
+Some weights of Qwen3VLForConditionalGeneration were not initialized from the model checkpoint at <weights>/Qwen3-VL-embedding-8B and are newly initialized: ['lm_head.weight']
 You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
-loaded /opt/models/weights/gufoext-qwen3-vl-embedding-8b in 687.3s
+loaded <weights>/Qwen3-VL-embedding-8B in 687.3s
 [1/24] t01_cat tokens 30 norm 1.000000 47.2s
 [2/24] t02_kitten tokens 32 norm 1.000000 32.4s
 [3/24] t03_markets tokens 29 norm 1.000000 1.9s

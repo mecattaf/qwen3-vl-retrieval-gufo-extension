@@ -18,7 +18,7 @@ built 16 rerank inputs in 0.1s
   q4_mixed/d4                        tier A tokens   386 grids 30x40      images 640x480->640x480
 `torch_dtype` is deprecated! Use `dtype` instead!
 Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards:  25%|██▌       | 1/4 [09:37<28:51, 577.08s/it]Loading checkpoint shards:  50%|█████     | 2/4 [16:30<16:01, 480.59s/it]Loading checkpoint shards:  75%|███████▌  | 3/4 [19:53<05:53, 353.86s/it]Loading checkpoint shards: 100%|██████████| 4/4 [21:21<00:00, 248.85s/it]Loading checkpoint shards: 100%|██████████| 4/4 [21:21<00:00, 320.27s/it]
-loaded /opt/models/weights/gufoext-qwen3-vl-reranker-8b in 1283.4s
+loaded <weights>/Qwen3-VL-reranker-8B in 1283.4s
 [1/16] q1_text_text/d1 tokens 108 score 0.7092 1.6s
 [2/16] q1_text_text/d2 tokens 100 score 0.0530 1.6s
 [3/16] q1_text_text/d3 tokens 96 score 0.0001 1.2s

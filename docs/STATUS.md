@@ -6,20 +6,26 @@ Labels: **written** (code exists), **compiled** (built with the Gufo v0.41.0 SDK
 
 ## What `main` holds
 
-| Area | Files | State |
-|---|---|---|
-| Manifest, build, registration | `extension.json`, `extension.cmake`, `cmake/*.cmake`, `src/extension.cpp` | compiled |
-| Config check, probes, weight index | `src/config.*`, `src/probe.*`, `src/weights.*` | cpu-tested (`config`, `probe`, `weights`; the weight test also checked every tensor of both real checkpoints) |
-| Engine: Qwen3-VL-8B forward on HIP (port of Gufo's `qwen_image_21` text encoder) | `src/engine/**`, `docs/ENGINE.md` | compiled; host tables cpu-tested (`engine_tables`); forward not run |
-| Text front end: tokenizer, prompts, truncation, mRoPE positions | `src/text/**` | cpu-tested against Hugging Face (`text_tokenizer`, `text_prompt`) |
-| Image front end: decode, alpha, smart resize, Pillow bicubic, patchify | `src/image/**` | cpu-tested, bit-equal to Pillow and the processor on the fixtures (`resize`, `patch`) |
-| Embedding runner | `src/embedding/runner.*` | cpu-tested with a stub encoder (`embedding_runner`) |
-| Embedding provider (probe, resolver, factory, options, registration) | `src/embedding/provider.*` | compiled (HIP library and the SDK install route) |
-| Cases and FP32 reference (official model class, CPU) | `tests/fixtures/cases/**`, `tests/fixtures/reference/**`, `tools/reference/**` | captured on the CPU (24 embedding cases, 16 rerank pairs) |
-| Engine smoke test | `tests/engine_smoke_hip_test.cpp` | compiled, not run |
-| Embedding golden test (gate G-emb) | `tests/embedding_golden_hip_test.cpp` | compiled, not run |
-| Kit payloads and tools | `tools/kit/q3vl-gpu-emb-golden.sh`, `tools/kit/q3vl-gpu-emb-serve.sh`, `tools/kit/q3vl_serve_check.py`, `tools/kit/q3vl_compare_taps.py` | written and syntax-checked; the serve check was exercised against a stub server returning the reference vectors and the tap comparison on synthetic taps; not run on the device |
-| Reranker provider | branch `rerank` (later) | not on `main` |
+Per component. `yes` means done and observed; `no` means not done; `n/a` does not apply. "Reference" is the FP32
+reference captured with the official model code on the CPU. Nothing has run on the GPU or the NPU.
+
+| Component | Files | Written | Compiled | CPU-tested | Reference |
+|---|---|---|---|---|---|
+| Manifest, build, registration | `extension.json`, `extension.cmake`, `cmake/*.cmake`, `src/extension.cpp` | yes | yes (host and HIP libraries, SDK install route) | n/a | n/a |
+| Config check, probes, weight index | `src/config.*`, `src/probe.*`, `src/weights.*` | yes | yes | yes (`config`, `probe`, `weights`, incl. every tensor of both real checkpoints) | n/a |
+| Engine: Qwen3-VL-8B forward on HIP (port of Gufo's `qwen_image_21` text encoder) | `src/engine/**`, `docs/ENGINE.md` | yes | yes | tables only (`engine_tables`); the forward has not run | taps of 2 cases per model captured (summary in `taps_summary.json`) |
+| Text front end: tokenizer, prompts, truncation, mRoPE positions | `src/text/**` | yes | yes | yes (`text_tokenizer`, `text_prompt`; `reference`: G-tok on 24 + 16 cases) | yes |
+| Image front end: decode, alpha, smart resize, Pillow bicubic, patchify | `src/image/**` | yes | yes | yes (`resize`, `patch`; `reference`: G-pix bit-equal on 20 + 12 tier A cases, tier B hashes equal too) | yes |
+| Embedding runner | `src/embedding/runner.*` | yes | yes | yes, with a stub engine (`embedding_runner`) | n/a |
+| Embedding provider (probe, resolver, factory, options, registration) | `src/embedding/provider.*` | yes | yes (HIP library, SDK install route) | no (needs the device) | n/a |
+| Cases and FP32 reference | `tests/fixtures/cases/**`, `tests/fixtures/reference/**`, `tools/reference/**` | yes | n/a | the Python tools ran on the CPU | embedding: 24 cases captured; rerank: 16 pairs captured |
+| Reference test (G-tok, G-pix) | `tests/reference_test.cpp` | yes | yes | yes (`reference`) | uses the captured files |
+| Engine smoke test | `tests/engine_smoke_hip_test.cpp` | yes | yes | no (device test) | n/a |
+| Embedding golden test (gate G-emb) | `tests/embedding_golden_hip_test.cpp` | yes | yes | no (device test) | uses the captured files |
+| Kit payloads and tools | `tools/kit/**` | yes | n/a (syntax-checked) | the serve check ran against a stub server returning the reference vectors, the tap comparison on synthetic taps | n/a |
+| Reranker provider | branch `rerank` | yes (on `rerank`) | yes (on `rerank`) | yes on `rerank` (`rerank_head`, `rerank_runner`) | yes |
+
+Not measured on the device: loading, any cosine, speed, memory, serving. See `docs/QUALITY.md`.
 
 ## Behaviour of the embedding provider
 
@@ -52,7 +58,7 @@ Labels: **written** (code exists), **compiled** (built with the Gufo v0.41.0 SDK
 ## CPU tests on `main`
 
 `ctest -L cpu -LE 'gpu|hip|npu' -R '^qwen3_vl_retrieval\.'`: `config`, `probe`, `weights`, `engine_tables`,
-`text_tokenizer`, `text_prompt`, `resize`, `patch`, `embedding_runner`. The text tests and the runner part of
+`text_tokenizer`, `text_prompt`, `resize`, `patch`, `embedding_runner`, `reference`. The text tests and the runner part of
 `embedding_runner` need `QWEN3_VL_EMBEDDING_MODEL` (and `QWEN3_VL_RERANKER_MODEL` for the text tests) to name
 directories with the checkpoints' tokenizer files; without them the text tests skip (77) and
 `embedding_runner` runs its rule checks only.
