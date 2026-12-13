@@ -32,6 +32,24 @@ The golden test binaries print their built-in gate, which is the planned one (mi
 embedding they therefore print `embedding_golden: FAILED`. The rule used for filing is applied to the numbers they print
 (`docs/QUALITY.md`, "Why the image minimum is relaxed to 0.998"). Device lane time used by this unit: about 27 minutes.
 
+## Q8_0 runs (0.2.0): skeleton, every row `not run`
+
+Filled by the hardware unit after each job (kit output directory, head, result). Gates and the default rule:
+`docs/QUALITY.md`.
+
+| Kit output directory | Head | What | Result |
+|---|---|---|---|
+| `q3vl-q8-gpu-emb-<UTC>` (`ops/`) | | `q8_ops_hip_test` on the device | not run |
+| `q3vl-q8-gpu-emb-<UTC>` (`emb-golden-q8/`) | | embedding golden, 24 cases, `--weights q8_0` | not run |
+| `q3vl-q8-gpu-emb-<UTC>` (`emb-serve-q8/`) | | `gufo serve embedding --qwen3-vl-weights q8_0`, `/v1/models` shows `qwen3-vl-embedding-8b-q8`, text, image, image+text | not run |
+| `q3vl-q8-gpu-emb-<UTC>` (`emb-golden-bf16/`) | | embedding golden, `--weights bf16`, same job (resident bytes, peak GTT, load, tokens/s beside Q8_0) | not run |
+| `q3vl-q8-gpu-rr-<UTC>` (`rr-golden-q8/`) | | reranker golden, 16 pairs, `--weights q8_0` | not run |
+| `q3vl-q8-gpu-rr-<UTC>` (`rr-serve-q8/`) | | `gufo serve rerank --qwen3-vl-weights q8_0`, `/v1/models` shows `qwen3-vl-reranker-8b-q8`, `q3vl_rerank_check.py` | not run |
+| `q3vl-q8-gpu-rr-<UTC>` (`rr-golden-bf16/`) | | reranker golden, `--weights bf16`, same job | not run |
+| `q3vl-q8-ref-emb-<UTC>` (cpu lane) | tools | official code in FP32 with Q8_0-rounded text linears, 24 cases (diagnostic) | REF_EMB_STATUS |
+| `q3vl-q8-ref-rr-<UTC>` (cpu lane) | tools | the same, 16 pairs (diagnostic) | REF_RR_STATUS |
+| `q3vl-url-smoke-q8-<UTC>` | tag | by-URL install of the 0.2.0 tag into an empty store; default weights; one request each | not run |
+
 ## Not run on the device
 
 - `qwen3_vl_retrieval.engine_smoke` (determinism, cancellation and invalid-input checks on the device): the golden

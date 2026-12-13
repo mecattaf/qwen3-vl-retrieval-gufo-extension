@@ -52,6 +52,7 @@
 #include <string_view>
 #include <vector>
 
+#include "src/config.hpp"
 #include "src/engine/engine.hpp"
 #include "src/rerank/provider.hpp"
 #include "src/rerank/runner.hpp"
@@ -334,11 +335,15 @@ int main(int argc, char** argv) {
   // ---- Load -----------------------------------------------------------------
   std::string error;
   EngineOptions engine_options;
-  engine_options.weights_q8 = weights == "q8_0";
+  // The option is always passed explicitly: the default must not decide a
+  // measurement.
+  ext::ParsedOptions provider_options;
+  provider_options.emplace(std::string(qwen3_vl_retrieval::kWeightsOption),
+                           ext::OptionValue{weights});
   std::printf("weights: %s\n", weights.c_str());
   rerank::LoadReport report;
   const auto load_start = std::chrono::steady_clock::now();
-  auto runner = rerank::CreateRunner(model, ext::ParsedOptions{}, &error, &report,
+  auto runner = rerank::CreateRunner(model, provider_options, &error, &report,
                                         engine_options);
   const double load_s = std::chrono::duration<double>(
                             std::chrono::steady_clock::now() - load_start)

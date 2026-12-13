@@ -61,3 +61,9 @@ commit `43de242` (quantizer, device kernels, `tests/q8_quantize_test.cpp`,
 except `src/q8/q8_namespace.hpp`, whose one line names this extension's
 namespace (`qwen3_vl_retrieval_q8`). Origins are listed in `src/q8/README.md`
 and `THIRD_PARTY_NOTICES.md`.
+
+## 0.2.0: option, ids, diagnostics
+
+The `--qwen3-vl-weights` option, the `kQ8Offered` / `kQ8Default` constants, the `-q8` ids and the report and
+payload scripts are this extension's own code. `tools/reference/capture.py --q8-text-linears` applies the
+copied `tools/reference/q8_round.py` to the official model classes (own code, no third-party source).

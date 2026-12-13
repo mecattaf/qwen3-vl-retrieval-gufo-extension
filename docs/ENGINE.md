@@ -111,6 +111,41 @@ residual stream 0.9960 to 0.9999). The engine therefore keeps the stream in FP32
 `NormalizeFloat`); everything inside a block and the mergers' linear layers stay BF16. Cost: one FP32 copy of the
 stream, 4.6 KB per patch. `docs/QUALITY.md` has the device numbers before and after.
 
+## Q8_0 text linears (0.2.0, `--qwen3-vl-weights q8_0`)
+
+One code path serves both models. What is Q8_0 and what stays BF16:
+
+| Tensor | Precision with `q8_0` |
+|---|---|
+| `q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj`, `down_proj` of the 36 text layers (252 tensors, 6.95e9 weights) | **Q8_0**, made at load from the official BF16 safetensors |
+| Token embedding table | BF16 (a lookup; 1.245e9 B) |
+| All norms (input, post-attention, q_norm, k_norm, final) | BF16 as before |
+| The whole vision tower, its mergers and DeepStack mergers, with the FP32 vision residual stream | BF16 as before (the FP32 stream is unchanged) |
+| Reranker yes/no head rows | host FP32 as before |
+
+`engine::IsQ8TextLinear` (`src/engine/tables.hpp`) is the single list of the quantized names. `weights_test` checks it
+against both checkpoint indexes (exactly 252, none under `model.visual.`).
+
+**Staging** (`Runtime::UploadQ8`): each of the 252 tensors skips the file-streaming path. It is read from the mapped
+safetensors, quantized with `QuantizeQ8MatrixFromBf16` on at most 8 host threads (BF16 widened to FP32; blocks of 32
+values along the input dimension, `d = amax / 127` stored as binary16, `q = roundf(x / d)` with the unrounded `d`, 34
+bytes per block, the rule of ggml's `quantize_row_q8_0_ref`; the result does not depend on the thread count),
+uploaded, and dropped; one tensor at a time. An F32 source is refused. Load is therefore slower than BF16: the same
+16 GB are read, plus the quantization (`quantize_s` in the load log).
+
+**The Q8 branch of `Runtime::Matmul`** is the first branch: `if (w.q8)` calls `MatmulQ8`. It throws on a bias (the text
+linears have none), widens the BF16 input rows to FP32, calls the Q8_0 `Dense` kernels of `src/q8/ops.hip` (FP32
+activations, FP32 accumulation; vector kernels below 32 rows, split-FP16 matrix kernels from 32 rows), and rounds the
+FP32 result to BF16 with round to nearest even, the result type the BF16 GEMM paths produce. Rows are independent, so
+inputs of more than 4096 rows run in 4096-row chunks; the FP32 input and output scratch and the Dense workspace are
+allocated at load for min(max_tokens, 4096) rows (about 617 MB, `q8_scratch_mib=588`, fixed whatever the sequence
+length). Attention, rotary, RMSNorm, SwiGLU, residuals, DeepStack and both heads are the BF16 code of the sections
+above. The quantizer and kernels are copied from the sibling reranker extension (`UPSTREAM.md`, `src/q8/README.md`).
+
+Memory (assumed until measured on the device): text linears 6.948e9 weights x 34/32 = 7.38e9 B, embedding table
+1.245e9 B, vision tower about 1.16e9 B, norms and mergers small: about 9.8 GB (9.1 GiB) resident against 16.29 GB in
+BF16, plus the 617 MB of Q8 scratch. Expected slower than BF16 per token and slower to load; the gain is memory.
+
 ## Memory plan
 
 | Item | Bytes |

@@ -61,6 +61,59 @@ the official BF16 forward on the minimum and on the mean. The three cases under 
 input (`docs/evidence/cpu-vision-precision/results.txt`); that is left for a later release. Text inputs keep the
 planned 0.999 minimum.
 
+## Q8_0 text linears (0.2.0): gates, written before any result
+
+0.2.0 adds `--qwen3-vl-weights q8_0` (the text-trunk linears quantized to Q8_0 at load from the official BF16
+weights; `docs/ENGINE.md`). The gates below were fixed on 2026-12-13, **before any Q8_0 measurement existed, and are
+not edited after a result**. They apply per model; the references are the FP32 references already in
+`tests/fixtures/reference/` (nothing is recaptured for a gate).
+
+| Model | Gate (as filed for 0.1.0) | Pre-declared relaxation, used only if the filed gate fails, reported separately | Worse |
+|---|---|---|---|
+| Embedding, 24 cases | **G-emb as filed**: text inputs min cosine >= 0.999; inputs with images min >= 0.998; mean of the 24 >= 0.9995 | **G-emb-q8r**: text min >= 0.998; inputs with images min >= 0.997; mean >= 0.999 | `qwen3-vl-embedding-8b-q8` is not released |
+| Reranker, 16 pairs | **G-rr**: abs(score - reference) <= 0.02 on every pair; the same order of the documents of a query wherever the reference gap is >= 0.05 | **G-rr-q8r**: abs(score - reference) <= 0.04 on every pair; the same order rule | `qwen3-vl-reranker-8b-q8` is not released |
+| Serve | `q3vl_serve_check.py` and `q3vl_rerank_check.py` with the gate that the golden step of the same model passed | | |
+
+**Default rule** (`kEmbeddingQ8Offered`, `kEmbeddingQ8Default`, `kRerankerQ8Offered`, `kRerankerQ8Default` in
+`src/config.hpp`, all `true` as written): a model's Q8_0 form is the default of 0.2.0 only if it passes its **filed**
+gate. If it passes only the relaxation, Q8_0 is opt-in (`Default` false; `--qwen3-vl-weights q8_0` selects it). If it
+fails the relaxation, or was not run, `Offered` is false: the `-q8` id leaves the manifest and `q8_0` is refused with a
+plain error for that model. BF16 (the 0.1.0 behaviour, same ids) is always available with `--qwen3-vl-weights bf16`.
+
+The golden test binaries keep printing the planned gate of 0.1.0 (embedding: every case >= 0.999, so they print
+`embedding_golden: FAILED` for BF16 too); the gate above decides, applied to the per-case values in `golden.log` by
+`tools/kit/q3vl_q8_report.py`.
+
+**Diagnostic, reported, not a gate**: the official model code in FP32 with the same Q8_0 rounding applied to the same
+seven linears of the 36 text layers (`tools/reference/capture.py --q8-text-linears`, rounding by
+`tools/reference/q8_round.py`, the twin of the engine's quantizer). It separates the cost of the rounding from an
+engine error. Stored under `tests/fixtures/reference/{embedding,rerank}-q8round/` when it has run.
+
+### Q8_0 results (0.2.0)
+
+Nothing below has run. The BF16 figures of 0.1.0 stand beside every row (they are the measured figures of
+`docs/EVIDENCE.md`; the Q8_0 step `golden-bf16` re-measures BF16 in the same job).
+
+| Model / measure | Q8_0 (0.2.0) | BF16 (0.1.0, measured) |
+|---|---|---|
+| Embedding cosine, min over 24 | not run | 0.998624 (i07_stripes_1000x667) |
+| Embedding cosine, text min / images min | not run | 0.999786 / 0.998624 |
+| Embedding cosine, mean over 24 | not run | 0.999560 |
+| Embedding gate that decides | not run | G-emb as filed: passes |
+| Embedding Q8-rounded official code vs FP32 (diagnostic) | not run | n/a |
+| Embedding resident weights | not run (estimate, assumed: about 9.8 GB) | 16,289,587,680 B |
+| Embedding peak GTT | not run | 15.50 GiB |
+| Embedding load / speed | not run (expected slower than BF16) | 275.0 s cold, 4.0 s page cache; 950.1 tokens/s (under CPU load) |
+| Reranker score difference, max / mean | not run | 0.011601 / 0.002409 |
+| Reranker order, pairs wrong | not run | 0 of 18 |
+| Reranker gate that decides | not run | G-rr: passes |
+| Reranker Q8-rounded official code vs FP32 (diagnostic) | not run | n/a |
+| Reranker resident weights | not run (estimate, assumed: about 9.8 GB) | 16,289,587,680 B |
+| Reranker peak GTT | not run | 15.65 GiB |
+| Reranker load / speed | not run (expected slower than BF16) | 4.0 s page cache; 971.4 tokens/s (under CPU load) |
+| `gufo serve` with the option, both models | not run | passes (see above) |
+| `q8_ops_hip_test` on the device | not run | n/a |
+
 ## What is cpu-tested and its result
 
 `ctest -L cpu -LE 'gpu|hip|npu' -R '^qwen3_vl_retrieval\.'` on the build host, GPU hidden, with the checkpoints'
@@ -82,6 +135,12 @@ On this branch also `rerank_head` (hand-computed score, wrong or missing head co
 real checkpoint's two `lm_head` rows) and `rerank_runner` (order, instruction choice, truncation, status mapping;
 all 16 reference pairs through the runner have the reference's ids, grids and token counts), 12 of 12 with the
 reference test.
+
+0.2.0 adds `q8_quantize` (the Q8_0 quantizer against the numpy twin on the fixture tensors), a `weights` check that
+exactly 252 text-linear tensors (seven kinds x 36 layers) are marked for Q8_0 and none under `model.visual.`, and the
+weights option in `config`, `embedding_runner` and `rerank_runner`: default follows the model's constant, `q8_0` and
+`bf16` accepted, any other value refused with a message naming both, `q8_0` refused for a model that does not offer
+it, and the runner reports the `-q8` id under Q8_0 (cpu-tested; 13 of 13 `ctest -L cpu`, see `docs/STATUS.md`).
 
 The HIP library, the golden tests and the engine smoke test compile for gfx1151 and the module compiles through
 the SDK install route; none of that has executed on a device.

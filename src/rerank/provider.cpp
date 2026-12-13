@@ -46,9 +46,12 @@ std::unique_ptr<Runner> CreateRunner(const std::string& model_root,
   if (!tokenizer) {
     return fail("qwen3-vl-reranker tokenizer failed to load: " + why);
   }
+  // The runner's weights setting (option or default) decides the engine's.
+  EngineOptions open_options = engine_options;
+  open_options.weights_q8 = settings.weights_q8;
   const auto start = std::chrono::steady_clock::now();
   std::unique_ptr<Engine> engine =
-      Engine::Open(model_root, engine_options, &why);
+      Engine::Open(model_root, open_options, &why);
   if (!engine) {
     return fail("qwen3-vl-reranker engine failed to load: " + why);
   }
@@ -62,7 +65,7 @@ std::unique_ptr<Runner> CreateRunner(const std::string& model_root,
                "qwen3-vl-reranker: loaded %.2f GB of %s weights in %.1f s; "
                "yes/no rows %u/%u; max image tokens %u; %s\n",
                static_cast<double>(loaded.resident_bytes) / 1e9,
-               engine_options.weights_q8 ? "Q8_0 text-linear" : "BF16",
+               settings.weights_q8 ? "Q8_0 text-linear" : "BF16",
                loaded.seconds, head.ids().true_token_id,
                head.ids().false_token_id, settings.max_image_tokens,
                loaded.memory.c_str());

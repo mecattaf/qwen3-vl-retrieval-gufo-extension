@@ -40,6 +40,27 @@ inline constexpr std::uint32_t kVideoTokenId = 151656;
 inline constexpr std::uint32_t kVisionStartId = 151652;
 inline constexpr std::uint32_t kVisionEndId = 151653;
 
+/// Q8_0 text-trunk linears (made at load from the official BF16 weights).
+/// Per model: whether the Q8 form is offered at all, and whether it is what
+/// runs when no `--qwen3-vl-weights` is given. Changed only by the rule in
+/// docs/QUALITY.md (default rule), after the device gates.
+inline constexpr bool kEmbeddingQ8Offered = true;
+inline constexpr bool kEmbeddingQ8Default = true;
+inline constexpr bool kRerankerQ8Offered = true;
+inline constexpr bool kRerankerQ8Default = true;
+
+/// The provider option of both providers: `q8_0` or `bf16`.
+inline constexpr std::string_view kWeightsOption = "--qwen3-vl-weights";
+
+/// Resolves the weights option for one model. `value` is the option's string
+/// or null when it was not given: then the result is `q8_default` (and
+/// `q8_default` must not be true when `q8_offered` is false). Any value but
+/// "q8_0" and "bf16" is an error naming both; "q8_0" for a model that does
+/// not offer it is a plain error. Sets `*q8` on success.
+[[nodiscard]] bool ResolveWeights(const std::string* value, bool q8_offered,
+                                  bool q8_default, bool* q8,
+                                  std::string* error);
+
 /// The values of a validated config.json. Only what ValidateConfig accepts
 /// can be held here, so the fields repeat the constants above; they exist for
 /// callers that want to log what was read.

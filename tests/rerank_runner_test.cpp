@@ -23,6 +23,7 @@
 #include <utility>
 #include <vector>
 
+#include "src/config.hpp"
 #include "src/engine/engine.hpp"
 #include "src/image/preprocess.hpp"
 #include "src/rerank/head.hpp"
@@ -192,6 +193,41 @@ void TestSettings() {
     Check(SettingsFromOptions(edge, &settings, &error) &&
               settings.max_image_tokens == good,
           "max image tokens " + std::to_string(good) + " is accepted");
+  }
+
+  // --qwen3-vl-weights: default follows the model's constant, both values,
+  // a bad value names both, and the runner reports the id it serves under.
+  {
+    Settings by_default;
+    Check(SettingsFromOptions({}, &by_default, &error), "weights default: " + error);
+    Check(by_default.weights_q8 == qwen3_vl_retrieval::kRerankerQ8Default,
+          "no option follows the default constant");
+    for (const bool want : {true, false}) {
+      ext::ParsedOptions weights;
+      weights.emplace(std::string(kWeightsOption),
+                      ext::OptionValue{std::string(want ? "q8_0" : "bf16")});
+      Settings chosen;
+      Check(SettingsFromOptions(weights, &chosen, &error), "weights option: " + error);
+      Check(chosen.weights_q8 == want, "the option decides the weights");
+    }
+    ext::ParsedOptions bad;
+    bad.emplace(std::string(kWeightsOption),
+                ext::OptionValue{std::string("q4_0")});
+    Settings refused;
+    Check(!SettingsFromOptions(bad, &refused, &error) &&
+              testing::Contains(error, "q8_0") &&
+              testing::Contains(error, "bf16"),
+          "a bad weights value names q8_0 and bf16: " + error);
+  }
+  {
+    Settings q8;
+    q8.weights_q8 = true;
+    Check(MakeRunner(std::unique_ptr<text::Tokenizer>(), q8).runner->ModelId() ==
+              "qwen3-vl-reranker-8b-q8",
+          "Q8 runner reports the -q8 id");
+    Check(MakeRunner(std::unique_ptr<text::Tokenizer>(), Settings{})
+                  .runner->ModelId() == "qwen3-vl-reranker-8b",
+          "BF16 runner reports the 0.1.0 id");
   }
 }
 

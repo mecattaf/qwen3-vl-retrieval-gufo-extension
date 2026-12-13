@@ -1,4 +1,4 @@
-# Status of qwen3_vl_retrieval 0.1.0 (branch `rerank`: `main` plus the reranker)
+# Status of qwen3_vl_retrieval 0.2.0 (branch `q8`: both providers, BF16 and Q8_0 text linears)
 
 Labels: **written** (code exists), **compiled** (built with the Gufo v0.41.0 SDK, API 0.3.76, gfx1151),
 **cpu-tested** (a CPU test passes; no GPU involved), **measured** (run on the device, with numbers),
@@ -29,6 +29,28 @@ NPU or the CPU in the shipped extension).
 | Reranker runner | `src/rerank/runner.*` | yes | yes | yes, with a stub engine (`rerank_runner`; all 16 reference pairs have the reference's ids, grids and token counts) | uses the 16 captured pairs | measured (golden test runs the served runner; 0 id/grid differences) |
 | Reranker provider, `--qwen3-vl-max-image-tokens` for `serve rerank` | `src/rerank/provider.*`, `cmake/rerank.cmake` | yes | yes (HIP library, SDK install route) | no (needs the device) | n/a | measured (`gufo serve rerank`, `POST /v1/rerank`) |
 | Reranker golden test (gate G-rr) and serve payloads | `tests/rerank_golden_hip_test.cpp`, `tools/kit/q3vl_rerank_check.py` | yes | yes (payloads syntax-checked; the check script ran against a stub server) | no (device test) | uses the captured files | measured: G-rr passes; the serve check passes |
+
+## What 0.2.0 adds (Q8_0 text-trunk linears): state of each piece
+
+Labels as above. **Nothing of 0.2.0 has run on a device**: every Q8_0 device cell is `not run`, and the memory
+figures are estimates (assumed). The BF16 behaviour of 0.1.0 is unchanged in code outside the Q8 branches and the
+option, and its measured results (rows above) are the ones of the 0.1.0 build.
+
+| Component | Files | Written | Compiled | CPU-tested | Device |
+|---|---|---|---|---|---|
+| Q8_0 quantizer, device kernels (copied from the reranker extension, namespace `qwen3_vl_retrieval_q8`) | `src/q8/**` | yes | yes (HIP library, test binaries link) | `q8_quantize` (against the numpy twin) | not run (`q8_ops_hip_test`) |
+| Q8_0 staging of the 252 text linears, `Runtime::MatmulQ8`, scratch | `src/engine/**` | yes | yes | tensor list only (`weights`: 252, none under `model.visual.`) | not run |
+| `--qwen3-vl-weights` for both providers, per-model `kQ8Offered` / `kQ8Default` (all `true`), `-q8` ids | `src/config.*`, `src/embedding/runner.*`, `src/rerank/runner.*`, `*/provider.cpp`, `extension.json`, `models.lock.json` | yes | yes | yes (`config`, `embedding_runner`, `rerank_runner`) | not run (`gufo serve` with the option) |
+| `--weights q8_0\|bf16` on the golden and smoke tests | `tests/*_golden_hip_test.cpp`, `tests/engine_smoke_hip_test.cpp` | yes | yes | no (device tests) | not run |
+| FP32 reference with Q8_0 rounding (diagnostic) | `tools/reference/capture.py --q8-text-linears`, `q8_round.py` | yes | n/a | the numpy rounding is tested through `q8_quantize` | not run: see "Diagnostic" below |
+| Device payloads and report tool | `tools/kit/q3vl-q8-*.sh`, `tools/kit/q3vl_q8_report.py` | yes | n/a (`bash -n`; the report tool ran on the 0.1.0 logs) | n/a | not run |
+| Gates and the default rule | `docs/QUALITY.md` | written before any result | n/a | n/a | not run |
+
+Diagnostic (FP32 official code with Q8_0-rounded text linears, `q8round`): see `tests/fixtures/reference/` for
+`embedding-q8round` and `rerank-q8round`; the line below says which of them exist. Status: DIAGNOSTIC_STATUS.
+
+Not run: everything on a device (ops test, both goldens, both serves, the BF16 side-by-side, the by-URL smoke of the
+0.2.0 tag); the memory, load and speed of Q8_0; the engine smoke test with `--weights q8_0`.
 
 Device numbers, gates and what was not run: `docs/QUALITY.md` and `docs/EVIDENCE.md`.
 
