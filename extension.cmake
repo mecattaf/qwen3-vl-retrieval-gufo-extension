@@ -32,7 +32,7 @@ endif()
 gufo_extension_target(
   NAME gufo_qwen3_vl_retrieval_hip
   SOURCES
-    src/provider.cpp
+    src/embedding/provider.cpp
   LINK_LIBRARIES
     gufo_qwen3_vl_retrieval
     gufo_ext_runtime

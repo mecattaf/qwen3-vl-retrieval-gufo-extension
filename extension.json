@@ -114,6 +114,20 @@
         "testing"
       ],
       "role": "test"
+    },
+    "qwen3_vl_retrieval_embedding_runner_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "qwen3_vl_retrieval_embedding_golden_hip_test": {
+      "requires": [
+        "hip",
+        "linux",
+        "testing"
+      ],
+      "role": "test"
     }
   },
   "models": [
@@ -223,6 +237,15 @@
       "target": "qwen3_vl_retrieval_image_patch_test",
       "ctest": "qwen3_vl_retrieval.patch",
       "check_pr": true
+    },
+    {
+      "target": "qwen3_vl_retrieval_embedding_runner_test",
+      "ctest": "qwen3_vl_retrieval.embedding_runner",
+      "check_pr": true
+    },
+    {
+      "target": "qwen3_vl_retrieval_embedding_golden_hip_test",
+      "ctest": "qwen3_vl_retrieval.embedding_golden"
     }
   ],
   "test_labels": [
