@@ -44,8 +44,11 @@ inline constexpr std::uint32_t kVisionEndId = 151653;
 /// Per model: whether the Q8 form is offered at all, and whether it is what
 /// runs when no `--qwen3-vl-weights` is given. Changed only by the rule in
 /// docs/QUALITY.md (default rule), after the device gates.
+/// Embedding: Q8_0 passed only the pre-declared relaxation G-emb-q8r on the
+/// device (mean cosine 0.999073 against the filed 0.9995), so it is offered
+/// but opt-in.
 inline constexpr bool kEmbeddingQ8Offered = true;
-inline constexpr bool kEmbeddingQ8Default = true;
+inline constexpr bool kEmbeddingQ8Default = false;
 inline constexpr bool kRerankerQ8Offered = true;
 inline constexpr bool kRerankerQ8Default = true;
 

@@ -29,6 +29,7 @@
 #include <utility>
 
 #include <gufo/ext/experimental/weight_upload.hpp>
+#include <gufo/ext/platform/prefault.hpp>
 #include "src/engine/bf16.hpp"
 #include "src/engine/runtime.hpp"
 #include "src/engine/tables.hpp"
@@ -790,6 +791,12 @@ Matrix Runtime::UploadQ8(std::string_view name, const engine::Weight& w) {
       static_cast<const std::uint16_t*>(w.data), static_cast<std::size_t>(rows),
       static_cast<std::size_t>(cols), blocks.data(),
       std::clamp(std::thread::hardware_concurrency(), 1U, 8U));
+  // The BF16 rows were read through the read-only file mapping. Drop them from
+  // this process's resident set now that the Q8_0 copy exists; otherwise the
+  // 252 text linears (13.9 GB) stay mapped in the server for its lifetime
+  // (measured: VmRSS 13.2 GB while serving). Gufo's own helper: the pages stay
+  // in the page cache and the mapping stays valid (a later read refaults).
+  gufo::platform::ReleaseMappedPages(w.data, w.bytes);
   q8_seconds_ += std::chrono::duration<double>(
                      std::chrono::steady_clock::now() - begin)
                      .count();

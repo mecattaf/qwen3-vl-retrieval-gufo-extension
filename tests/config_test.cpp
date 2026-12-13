@@ -99,9 +99,15 @@ int main() {
     using qwen3_vl_retrieval::kEmbeddingQ8Offered;
     using qwen3_vl_retrieval::kRerankerQ8Default;
     using qwen3_vl_retrieval::kRerankerQ8Offered;
-    Check(kEmbeddingQ8Offered && kEmbeddingQ8Default && kRerankerQ8Offered &&
-              kRerankerQ8Default,
-          "the code round ships both models offered and defaulting to Q8_0");
+    // Decided on the device by the default rule of docs/QUALITY.md: the
+    // embedding passed only G-emb-q8r (offered, opt-in).
+    Check(kEmbeddingQ8Offered && !kEmbeddingQ8Default,
+          "embedding: Q8_0 offered, not the default (G-emb-q8r only)");
+    Check(kRerankerQ8Offered && kRerankerQ8Default,
+          "reranker: Q8_0 offered and the default");
+    Check((kEmbeddingQ8Offered || !kEmbeddingQ8Default) &&
+              (kRerankerQ8Offered || !kRerankerQ8Default),
+          "a model defaults to Q8_0 only if it offers it");
     bool q8 = false;
     std::string error;
     const std::string q8_0 = "q8_0";

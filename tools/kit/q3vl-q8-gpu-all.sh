@@ -108,7 +108,7 @@ serve(){
   done
   echo "ready=$ready after $(awk -v a="$t1" -v b="$(date +%s.%N)" 'BEGIN{printf "%.1f", b-a}') s" > "$dir/ready.txt"
   gpu after-load >> "$dir/gpu.txt"
-  grep -E 'VmRSS|VmHWM' /proc/$sp/status >> "$dir/ready.txt" 2>&1
+  grep -E 'VmRSS|VmHWM|RssAnon|RssFile' /proc/$sp/status >> "$dir/ready.txt" 2>&1
   if [ "$ready" != 1 ]; then echo "server not ready"; tail -n 30 "$dir/serve.log"; kill $sp 2>/dev/null; wait $sp 2>/dev/null; finish "$name" 1; return; fi
   "$CURL" -sS "$url/v1/models" > "$dir/models.json" 2>&1
   local idok=0; grep -q "\"$served\"" "$dir/models.json" && idok=1
@@ -127,7 +127,7 @@ serve(){
       --fixtures "$E/tests/fixtures" --out "$dir/rerank-check.json" > "$dir/rerank-check.log" 2>&1
     r=$?; echo "rerank_check rc=$r" >> "$dir/rerank-check.log"
   fi
-  grep -E 'VmRSS|VmHWM' /proc/$sp/status > "$dir/server-rss-end.txt" 2>&1
+  grep -E 'VmRSS|VmHWM|RssAnon|RssFile' /proc/$sp/status > "$dir/server-rss-end.txt" 2>&1
   grep -E 'weights=q8_0|Q8_0' "$dir/serve.log" | head -3 > "$dir/q8-log-lines.txt"
   kill $sp 2>/dev/null; wait $sp 2>/dev/null
   kill $gp 2>/dev/null; wait $gp 2>/dev/null
