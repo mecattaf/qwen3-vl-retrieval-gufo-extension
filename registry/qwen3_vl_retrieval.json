@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "name": "qwen3_vl_retrieval",
+  "description": "Qwen3-VL-Embedding-8B text and image embeddings from the official BF16 safetensors on AMD Strix Halo (gfx1151): last-token hidden state after the final norm, L2 normalised, 4096 wide",
+  "homepage": "https://github.com/mecattaf/qwen3-vl-retrieval-gufo-extension",
+  "license": "MIT AND Apache-2.0",
+  "maintainers": [
+    "@mecattaf"
+  ],
+  "source": "https://github.com/mecattaf/qwen3-vl-retrieval-gufo-extension",
+  "base_model": "Qwen3-VL-8B",
+  "quantization": [
+    "BF16"
+  ],
+  "drafting": [],
+  "image_input": true,
+  "releases": [
+    {
+      "version": "0.1.0",
+      "revision": "0000000000000000000000000000000000000000",
+      "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "api_version": ">= 0.3.76",
+      "platforms": [
+        "linux"
+      ],
+      "notes": "DRAFT, placeholders: revision and digest are recomputed by the filer for the tagged release commit on a clean clone, and the notes are rewritten with the measured evidence. Qwen3-VL-Embedding-8B (Qwen/Qwen3-VL-Embedding-8B @ 2c456551, BF16 safetensors) on the GPU; the reranker (Qwen3-VL-Reranker-8B) is added when it has been measured. Built against Gufo v0.41.0 (06aea4c2): host and HIP targets compile, CPU tests pass, and prompts, token ids, mRoPE positions and image patch tensors equal an FP32 reference captured with the official model code on all 24 cases. Not run on a GPU at the time of this draft: loading, parity (gate: cosine min 0.999, mean 0.9995), serving and speed."
+    }
+  ]
+}

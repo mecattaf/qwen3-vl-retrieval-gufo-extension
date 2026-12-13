@@ -2,7 +2,7 @@
 
 This file is for the person or agent who runs the device steps on the build host. It names the host's directories
 and tools, so it is **not part of the published tree**: the publish commit leaves out `docs/RECIPES.md` and
-`tools/kit/` (they are operational material, listed in `UPSTREAM.md` terms as "not shipped"). Nothing here has been
+`tools/kit/` (they are operational material for one machine). Nothing here has been
 run on a GPU. Everything below that builds or tests on the CPU was run as written.
 
 ## 0. Variables
@@ -114,7 +114,7 @@ wait 5 minutes, retry once.
 | 6a | `rerank` | `q3vl-gpu-rr-golden` smoke | `GOLDEN_ARGS="--smoke --taps taps"` | 24 | 1800 | like step 2 for `q1_text_text/d1` and `q3_image_text/d1` with `device ... reference ...` scores; `rerank_golden: passed` | exit 0 |
 | 6b | `rerank` | `q3vl-gpu-rr-golden` full | none | 24 | 900 | 16 pair lines; `score difference max X mean Y (gate every pair <= 0.02); 0 over the gate`; `order: N pairs ..., 0 in the wrong order`; `RESULT {... "pass": true}`; `rerank_golden: passed` | exit 0: every pair within 0.02 of the reference, reference order wherever its gap is >= 0.05 |
 | 6c | `rerank` | `q3vl-gpu-rr-serve` | optional `Q3VL_STORE` | 24 | 1500 | `ready=1`; JSON lines for the text request (4 documents) and the image-document request, `"pass": true`; the all-image request is reported only; `rerank_check: passed` | exit 0 |
-| 6d | `rerank` | `q3vl-gpu-emb-golden` (stage of `rerank`) | none; the payload reads the `main` stage, so for this run stage `rerank` over the `main` stage name or edit `E` in a copy of the payload | 24 | 900 | as step 3 | same gate: the embedding is unchanged by the branch |
+| 6d | `rerank` | `q3vl-gpu-emb-golden` on the `rerank` build | the payload reads the `main` stage, so make a copy that reads the `rerank` stage: `sed 's#^E=.*#E=$W/qwen3-vl-retrieval-rerank#' $K/payloads/q3vl-gpu-emb-golden.sh > $K/payloads/q3vl-gpu-emb-golden-rr.sh` and use step id `q3vl-gpu-emb-golden-rr` | 24 | 900 | as step 3 | same gate: the embedding is unchanged by the branch |
 | 7 | both | none | main/rerank procedure below | | | | |
 
 The golden payloads print only the lines matching `RESULT`, `embedding_golden:` / `rerank_golden:`, `load:` and

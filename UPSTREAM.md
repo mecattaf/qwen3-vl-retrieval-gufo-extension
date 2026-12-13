@@ -17,6 +17,10 @@ structure are adapted from the files below (file at revision); licences are in
 | Manifest layout, CMake test helpers, probe and config tests | mecattaf/qwen3-embedding-8b-gufo-extension | `extension.json`, `extension.cmake`, `tests/config_test.cpp`, `tests/probe_test.cpp` on `main` | MIT |
 | Configure-time ROCm target check, HIP link set | mecattaf/unlimited-svg-gufo-extension | `extension.cmake` at `8770ca921f5744f0486aec249f1b583ea9cb4efd` | MIT |
 
+| Pillow-compatible bicubic resize, alpha over white | Pillow `Resample.c` / `Image.convert` | algorithm re-implemented in `src/image/preprocess.cpp`, compared bit for bit with Pillow 12.2 on the fixtures | HPND |
+| `smart_resize`, patch order, mRoPE rule | huggingface/transformers 4.57.1 | `image_processing_qwen2_vl.py`, `modeling_qwen3_vl.py` (`get_rope_index`), re-implemented | Apache-2.0 |
+| Reference capture tools | Qwen3-VL-Embedding / Qwen3-VL-Reranker scripts | `tools/reference/capture.py` builds inputs the way `scripts/qwen3_vl_embedding.py` and `qwen3_vl_reranker.py` do (own code, same recipe) | Apache-2.0 |
+
 Specifications followed, not copied: the `scripts/qwen3_vl_embedding.py` and
 `scripts/qwen3_vl_reranker.py` of the two Hugging Face repositories at the
 revisions pinned in `extension.json` (Apache-2.0).
@@ -42,3 +46,10 @@ removed are in `docs/ENGINE.md`.
 | `src/engine/engine.hpp` | new; the observer follows `model.hpp` `Observer` |
 | `cmake/engine.cmake` | compile options of `extension.cmake` (`-O3`, `-ffp-contract=off`, the `attention.hip` scheduler flag) |
 
+
+## Not part of the shipped module
+
+`tools/`, `tests/` and `docs/` are outside the manifest's `production_paths`. `tools/reference` and
+`tools/fixtures` run on the author's machines with Python, torch, transformers and Pillow to produce the committed
+fixtures; the module itself never runs Python. The GPU-run material (`tools/kit`, `docs/RECIPES.md`) names the
+author's build host and is left out of the published tree.
