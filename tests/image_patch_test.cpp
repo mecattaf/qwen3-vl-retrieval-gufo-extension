@@ -2,6 +2,7 @@
 // processor's pixel_values (resize disabled), and the whole path from PNG
 // bytes to VisionInput. Fixtures come from tools/fixtures/make_image_fixtures.py.
 #include <cstdio>
+#include <string>
 #include <cstring>
 
 #include "src/image/preprocess.hpp"

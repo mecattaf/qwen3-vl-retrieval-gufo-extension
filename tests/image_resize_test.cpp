@@ -1,7 +1,9 @@
 // Image frontend, resize half: SmartResize against transformers' results,
 // alpha compositing and the bicubic resize against Pillow, and the input
 // limits. Fixtures come from tools/fixtures/make_image_fixtures.py.
+#include <algorithm>
 #include <cstdio>
+#include <string>
 #include <cstdlib>
 #include <fstream>
 #include <sstream>

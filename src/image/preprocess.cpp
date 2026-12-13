@@ -6,6 +6,7 @@
 #include <array>
 #include <cmath>
 #include <exception>
+#include <utility>
 #include <limits>
 
 namespace qwen3_vl_retrieval {
