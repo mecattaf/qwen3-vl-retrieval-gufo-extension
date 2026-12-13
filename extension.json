@@ -102,6 +102,18 @@
         "testing"
       ],
       "role": "test"
+    },
+    "qwen3_vl_retrieval_image_resize_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "qwen3_vl_retrieval_image_patch_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
     }
   },
   "models": [
@@ -200,6 +212,16 @@
     {
       "target": "qwen3_vl_retrieval_text_prompt_test",
       "ctest": "qwen3_vl_retrieval.text_prompt",
+      "check_pr": true
+    },
+    {
+      "target": "qwen3_vl_retrieval_image_resize_test",
+      "ctest": "qwen3_vl_retrieval.resize",
+      "check_pr": true
+    },
+    {
+      "target": "qwen3_vl_retrieval_image_patch_test",
+      "ctest": "qwen3_vl_retrieval.patch",
       "check_pr": true
     }
   ],
