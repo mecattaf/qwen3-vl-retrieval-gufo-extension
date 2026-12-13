@@ -1,0 +1,10 @@
+{
+ "step": "q3vl-url-smoke-q8",
+ "rc": 0,
+ "started": "2026-12-13T08:37:56Z",
+ "ended": "2026-12-13T08:40:00Z",
+ "peak_gtt": 16754667520,
+ "min_avail_kib": 111832268,
+ "contention": false,
+ "note": "payload finished"
+}

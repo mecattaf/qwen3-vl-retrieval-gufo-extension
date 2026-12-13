@@ -1,0 +1,2 @@
+qwen3-vl-embedding: loaded 16.29 GB of BF16 weights in 3.6 s; max image tokens 1800; hip_free_mib=108582 hip_total_mib=131072 host_available_mib=31070 weights_mib=15534 pool_cached_mib=0 upload=streamed weights=bf16
+qwen3-vl-reranker: loaded 9.78 GB of Q8_0 text-linear weights in 4.4 s; yes/no rows 9693/2152; max image tokens 1280; hip_free_mib=113768 hip_total_mib=131072 host_available_mib=35886 weights_mib=9324 pool_cached_mib=0 upload=streamed; quantized q8_0 (text linears) weights=q8_0 quantize_s=2.660513 q8_scratch_mib=588

@@ -54,9 +54,9 @@ outside `docs/`, `README.md`, `extension.json` (help text of the option) and `to
 | `q3vl-q8-gpu-all-20261213T082655Z` (`rr-golden-bf16/`) | `e54688c` | reranker golden, `--weights bf16`, same job | max 0.011601, mean 0.002409 (identical to 0.1.0); load 4.0 s, 231.4 ms per pair, 976.4 tokens/s, peak GTT 15.73 GiB |
 | `q3vl-q8-ref-emb-20261213T075735Z` (cpu lane) | tools | official code in FP32 with Q8_0-rounded text linears, 24 cases (diagnostic) | cpu lane, 574 s: min 0.999005, mean 0.999505 against the FP32 reference (text min 0.999542, images min 0.999220, mixed min 0.999005); results in `tests/fixtures/reference/embedding-q8round/` |
 | `q3vl-q8-ref-rr-20261213T080011Z` (cpu lane) | tools | the same, 16 pairs (diagnostic) | cpu lane, 166 s: max score difference 0.011729, mean 0.002820 against the FP32 reference, 0 of 18 ordered pairs wrong; results in `tests/fixtures/reference/rerank-q8round/` |
-| `q3vl-url-smoke-q8-<UTC>` | tag | by-URL install of the 0.2.0 tag into an empty store; each model served without the option (embedding: BF16, reranker: Q8_0); one request each | done by the filer at release |
+| `q3vl-url-smoke-q8-20261213T083756Z` | tag `v0.2.0` (`d0c6868`) | by-URL install of the 0.2.0 tag into an empty store (13 s, build cache warm; Gufo recorded digest `sha256:e6f91e32...ab00e7`, equal to `registry.py digest` on a clean clone); each model served without the option; one request each | **passed** (rc 0): the embedding loaded BF16 (its default) in 3.6 s and returned a 4096-wide unit vector; the reranker loaded Q8_0 (its default; 9.78 GB, quantization 2.7 s) and put the relevant document first (0.3495 against 0.0023 and 0.0002); server VmHWM 0.56 GB (embedding) and 0.66 GB (reranker); no kernel-log faults |
 
-Device lane time used by the two Q8_0 jobs: about 2.5 minutes.
+Device lane time used by the two Q8_0 jobs and the by-URL smoke: about 3 minutes.
 
 ## Not run on the device
 
@@ -65,4 +65,4 @@ Device lane time used by the two Q8_0 jobs: about 2.5 minutes.
 - Reranker tap comparison (`--smoke --taps`): not needed, G-rr passed on the first run.
 - Inputs longer than 1905 tokens, more than one image per input, images larger than 1000x667 on the device.
 - A clean (no concurrent CPU load) speed measurement: every run had the `overlap` marker.
-- Install by URL from the tagged public commit into an empty store: done by the filer at release.
+- Install by URL from the tagged public commit into an empty store: done for 0.1.0 (`q3vl-url-smoke`) and 0.2.0 (`q3vl-url-smoke-q8-20261213T083756Z`).

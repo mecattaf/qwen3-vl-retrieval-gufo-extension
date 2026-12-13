@@ -1,0 +1,16 @@
+expect embedding=bf16 reranker=q8_0
+embedding ready=1 after 5s
+VmHWM:	  563556 kB
+VmRSS:	  303504 kB
+RssAnon:	  123392 kB
+RssFile:	  180108 kB
+gtt_used=16754667520
+embedding default is BF16 (log)
+rerank ready=1 after 6s
+VmHWM:	  661624 kB
+VmRSS:	  406476 kB
+RssAnon:	  118116 kB
+RssFile:	  157284 kB
+gtt_used=11182419968
+rerank default is Q8_0 (log)
+rc=0

@@ -1,0 +1,2 @@
+Installed qwen3_vl_retrieval 0.2.0 (https://github.com/mecattaf/qwen3-vl-retrieval-gufo-extension@d0c686817e937277e80bfbd022b2c8217e8de77a)
+install rc=0 seconds=13
