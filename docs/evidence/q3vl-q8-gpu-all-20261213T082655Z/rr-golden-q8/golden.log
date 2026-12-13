@@ -1,0 +1,36 @@
+test=<work>/q3vl-q8.build/extensions/build/qwen3_vl_retrieval/build/qwen3_vl_retrieval_rerank_golden_hip_test args=--weights q8_0
+qwen3-vl-reranker: loaded 9.78 GB of Q8_0 text-linear weights in 4.6 s; yes/no rows 9693/2152; max image tokens 1280; hip_free_mib=113768 hip_total_mib=131072 host_available_mib=36779 weights_mib=9324 pool_cached_mib=0 upload=streamed; quantized q8_0 (text linears) weights=q8_0 quantize_s=2.617521 q8_scratch_mib=588
+weights: q8_0
+load: 4.8 s (engine 4.6 s), resident 9777930720 bytes (9.11 GiB), hip_free_mib=113768 hip_total_mib=131072 host_available_mib=36779 weights_mib=9324 pool_cached_mib=0 upload=streamed; quantized q8_0 (text linears) weights=q8_0 quantize_s=2.617521 q8_scratch_mib=588
+q1_text_text/d1        tier A rel   tokens   108 device 0.697631 reference 0.709211 diff 0.011580 (logit 0.8360 vs 0.8916)  ids=ref
+q1_text_text/d2        tier A rel   tokens   100 device 0.052359 reference 0.053040 diff 0.000681 (logit -2.8958 vs -2.8822)  ids=ref
+q1_text_text/d3        tier A irrel tokens    96 device 0.000080 reference 0.000086 diff 0.000007 (logit -9.4394 vs -9.3576)  ids=ref
+q1_text_text/d4        tier A irrel tokens    95 device 0.000113 reference 0.000128 diff 0.000016 (logit -9.0894 vs -8.9605)  ids=ref
+  request of 4: 621.1 ms (vision 0.0, text 620.7), 642.4 tok/s
+q2_text_image/d1       tier B rel   tokens   267 device 0.437569 reference 0.442026 diff 0.004457 (logit -0.2510 vs -0.2329)  ids=ref
+q2_text_image/d2       tier B irrel tokens    81 device 0.005626 reference 0.005362 diff 0.000263 (logit -5.1747 vs -5.2230)  ids=ref
+q2_text_image/d3       tier B irrel tokens   375 device 0.001097 reference 0.001133 diff 0.000036 (logit -6.8143 vs -6.7819)  ids=ref
+q2_text_image/d4       tier B irrel tokens    81 device 0.010615 reference 0.010662 diff 0.000047 (logit -4.5348 vs -4.5303)  ids=ref
+  request of 4: 1135.0 ms (vision 253.0, text 874.6), 708.4 tok/s
+q3_image_text/d1       tier A rel   tokens   130 device 0.780534 reference 0.784801 diff 0.004267 (logit 1.2688 vs 1.2939)  ids=ref
+q3_image_text/d2       tier A rel   tokens   131 device 0.213363 reference 0.210630 diff 0.002733 (logit -1.3048 vs -1.3211)  ids=ref
+q3_image_text/d3       tier A irrel tokens   126 device 0.000713 reference 0.000762 diff 0.000049 (logit -7.2456 vs -7.1789)  ids=ref
+q3_image_text/d4       tier A irrel tokens   127 device 0.000826 reference 0.000801 diff 0.000025 (logit -7.0985 vs -7.1291)  ids=ref
+  request of 4: 692.2 ms (vision 108.3, text 582.5), 742.6 tok/s
+q4_mixed/d1            tier A rel   tokens   385 device 0.289042 reference 0.308866 diff 0.019824 (logit -0.9000 vs -0.8054)  ids=ref
+q4_mixed/d2            tier A rel   tokens   686 device 0.074905 reference 0.073612 diff 0.001293 (logit -2.5137 vs -2.5325)  ids=ref
+q4_mixed/d3            tier A irrel tokens   441 device 0.005629 reference 0.006057 diff 0.000428 (logit -5.1741 vs -5.1005)  ids=ref
+q4_mixed/d4            tier A irrel tokens   386 device 0.000125 reference 0.000141 diff 0.000016 (logit -8.9870 vs -8.8635)  ids=ref
+  request of 4: 2715.1 ms (vision 690.6, text 2013.4), 699.1 tok/s
+
+pairs 16 run, 0 errors, 0 id/grid differences
+score difference max 0.019824 mean 0.002858 (gate every pair <= 0.02); 0 over the gate
+  tier A: max difference 0.019824
+  tier B: max difference 0.004457
+order: 18 pairs of documents with a reference gap >= 0.05, 0 in the wrong order
+load 4.8 s; 322.7 ms per pair; 700.1 tokens/s (3615 tokens); resident 9777930720 bytes; peak RSS	  943532 kB
+after: hip_free_mib=113449 hip_total_mib=131072 host_available_mib=36481 weights_mib=9324 pool_cached_mib=239 upload=streamed; quantized q8_0 (text linears) weights=q8_0 quantize_s=2.617521 q8_scratch_mib=588
+RESULT {"pairs": 16, "errors": 0, "id_differences": 0, "max_diff": 0.019824, "mean_diff": 0.002858, "order_checked": 18, "order_wrong": 0, "load_s": 4.8, "ms_per_pair": 322.7, "tokens_per_s": 700.1, "resident_bytes": 9777930720, "weights": "q8_0", "pass": true}
+rerank_golden: passed
+golden rc=0
+peak gtt_used=11358945280 bytes (10.58 GiB)

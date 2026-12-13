@@ -92,12 +92,20 @@ engine error. Stored under `tests/fixtures/reference/{embedding,rerank}-q8round/
 ### Q8_0 results (0.2.0)
 
 Measured on gfx1151 on 2026-12-13 (kit output directories in `docs/EVIDENCE.md`). Every Q8_0 figure stands beside
-the BF16 figure of the same job (`golden-bf16`, same binary, same prompts) and the BF16 figure of 0.1.0.
+the BF16 figure of the same job (`golden-bf16`: same binary, same prompts, same machine state) and the BF16 figure of
+0.1.0. Neither job shared the machine with CPU-lane work (no `overlap` marker), so the speeds are clean. The parity
+values of the two jobs are identical to the last digit (the engine is deterministic).
 
-#### Embedding: decided, Q8_0 is offered but opt-in (G-emb-q8r only)
+- `q3vl-q8-gpu-emb-20261213T082034Z` (head `9a443ff`): ops, embedding Q8_0, serve, embedding BF16.
+- `q3vl-q8-gpu-all-20261213T082655Z` (head `e54688c`, the released code): ops, embedding Q8_0, serve, BF16, then
+  reranker Q8_0, serve, BF16. `e54688c` adds one change to `9a443ff`: the mapped BF16 pages of each text linear are
+  released after quantization (the first job's server kept 13.2 GB of file pages resident; see "Memory" below).
 
-Run `q3vl-q8-gpu-emb-20261213T082034Z` (head `9a443ff`; `ops` passed first: every Q8_0 `Dense`/`Project` case and
-the four trunk shapes at n = 1 to 1024 within 1e-05 relative, worst 5.4e-08).
+`q8_ops_hip_test` passed in both jobs: every Q8_0 `Dense` and `Project` case and the four trunk shapes
+(4096x4096, 1024x4096, 12288x4096, 4096x12288) at n = 1, 8, 31, 32, 257, 1024, all within 1e-05 relative to a CPU
+double dot of the dequantized weights (worst 5.4e-08).
+
+#### Embedding: Q8_0 is offered but opt-in (G-emb-q8r only)
 
 | 24 cases, cosine against the FP32 reference | Q8_0 (device) | BF16 (same job) | BF16 (0.1.0) | Q8_0-rounded official code, FP32 (CPU diagnostic) |
 |---|---|---|---|---|
@@ -114,16 +122,56 @@ the four trunk shapes at n = 1 to 1024 within 1e-05 relative, worst 5.4e-08).
   option `serve embedding` loads BF16 and answers as `qwen3-vl-embedding-8b`, as in 0.1.0; `--qwen3-vl-weights q8_0`
   selects Q8_0 and answers as `qwen3-vl-embedding-8b-q8`.
 - **Cause of the gap, measured:** per case, the Q8_0 device loss (1 - cosine) equals the BF16 device loss plus the loss
-  of the Q8_0 rounding alone (the CPU diagnostic): the ratio of the two is 0.76 to 1.15 over the 24 cases, mean about
-  1.0. The two error sources (BF16 activations, Q8_0 weight rounding) add; the Q8_0 path adds no error of its own. The
-  rounding alone already leaves only 0.000005 of room under the filed mean.
-- **Serve** (`gufo serve embedding --qwen3-vl-weights q8_0`, same job): `/v1/models` lists
-  `qwen3-vl-embedding-8b-q8`; text 0.999556, image 0.998066, image+text 0.998348 against the reference, each the same
-  value as the golden test; `prompt_name`, `dimensions` 256 (0.999605) and a batch of two work. All pass G-emb-q8r.
+  of the Q8_0 rounding alone (the CPU diagnostic): their ratio is 0.76 to 1.15 over the 24 cases, mean about 1.0. The
+  two error sources (BF16 activations, Q8_0 weight rounding) add up; the Q8_0 path adds no error of its own. The
+  rounding alone already leaves only 0.000005 of room under the filed mean of 0.9995.
+- **Serve** (`gufo serve embedding --qwen3-vl-weights q8_0`, both jobs): `/v1/models` lists
+  `qwen3-vl-embedding-8b-q8`; text 0.999556, image 0.998066, image+text 0.998348 against the reference, each equal to
+  the golden value; `prompt_name` (cosine 1.0 to the plain vector), `dimensions` 256 (0.999605) and a batch of two
+  work. All pass G-emb-q8r.
 
-#### Reranker
+#### Reranker: Q8_0 is the default (G-rr as filed passes)
 
-Pending (job `q3vl-q8-gpu-rr`).
+| 16 pairs | Q8_0 (device) | BF16 (same job) | BF16 (0.1.0) | Q8_0-rounded official code, FP32 (CPU diagnostic) |
+|---|---|---|---|---|
+| abs(score - FP32 reference): max / mean | **0.019824** (q4_mixed/d1) / 0.002858 | 0.011601 / 0.002409 | 0.011601 / 0.002409 | 0.011729 / 0.002820 |
+| tier A / tier B max | 0.019824 / 0.004457 | 0.011601 / 0.001021 | 0.011601 / 0.001021 | |
+| document pairs with a reference gap >= 0.05 in the wrong order | 0 of 18 | 0 of 18 | 0 of 18 | 0 of 18 |
+| token id / grid differences, errors | 0, 0 | 0, 0 | 0, 0 | |
+
+- **G-rr as filed: passes**, narrowly: the worst pair is 0.019824 against the limit 0.02. **Decision:**
+  `kRerankerQ8Offered=true`, `kRerankerQ8Default=true`; without the option `serve rerank` loads Q8_0 and answers as
+  `qwen3-vl-reranker-8b-q8`; `--qwen3-vl-weights bf16` gives the 0.1.0 behaviour under `qwen3-vl-reranker-8b`.
+- The worst pair is the same pair as under BF16: q4_mixed/d1 (reference 0.308866; BF16 device 0.297265, Q8_0-rounded
+  official code 0.300863, Q8_0 device 0.289042). Its Q8_0 gap (0.0198) is again the BF16 gap (0.0116) plus the gap of
+  the rounding alone (0.0080). The other 15 pairs are within 0.0116.
+- **Serve** (`gufo serve rerank --qwen3-vl-weights q8_0`): `/v1/models` lists `qwen3-vl-reranker-8b-q8`; a text query
+  with four text documents: max difference 0.011580, the reference order; a text query with one image document
+  0.437569 against 0.442026; the same query with four image documents (reported only): max 0.004457, the reference
+  order. Passes G-rr.
+
+#### Memory, load and speed (same job, `q3vl-q8-gpu-all-20261213T082655Z`)
+
+| | Embedding Q8_0 | Embedding BF16 | Reranker Q8_0 | Reranker BF16 |
+|---|---|---|---|---|
+| Resident weights on the device | **9,777,930,720 B (9.11 GiB)** | 16,289,587,680 B (15.17 GiB) | **9,777,930,720 B (9.11 GiB)** | 16,289,587,680 B (15.17 GiB) |
+| Peak GTT, golden run (24 cases / 16 pairs) | **10.85 GiB** | 16.14 GiB | **10.58 GiB** | 15.73 GiB |
+| Peak GTT while serving | 10.41 GiB | 15.60 GiB (0.1.0) | 10.62 GiB | 15.60 GiB (0.1.0) |
+| Server VmHWM / VmRSS at the end (RssAnon, RssFile) | 0.71 GB / 0.52 GB (0.18, 0.20 GB) | 0.56 GB (0.1.0) | 0.66 GB / 0.48 GB (0.18, 0.17 GB) | 0.56 GB (0.1.0) |
+| Golden test peak RSS | 0.95 GB | 0.81 GB | 0.94 GB | 0.81 GB |
+| Load from the page cache | 4.8 s, of which 2.6 s quantization | 3.9 s | 4.8 s, of which 2.6 s quantization | 4.0 s |
+| Server ready (page cache) | 5.1 s | 4.1 s (0.1.0) | 5.1 s | 4.1 s (0.1.0) |
+| Speed, golden set | **610.2 tokens/s**, 320.0 ms per case | 966.7 tokens/s, 202.0 ms per case | **700.1 tokens/s**, 322.7 ms per pair | 976.4 tokens/s, 231.4 ms per pair |
+
+Q8_0 holds 40% fewer weight bytes (the 252 text linears drop from 13.9 GB to 7.4 GB; the vision tower and the embedding
+table stay BF16) and needs about 5.2 to 5.3 GiB less GTT at peak. It is **slower**: 0.63x the BF16 tokens/s for the
+embedding set and 0.72x for the reranker set, and the load takes about 1 s longer (2.6 s of quantization on the host).
+Q8_0 scratch: 588 MiB (FP32 widen/narrow buffers and the `Dense` workspace for 4,096 rows).
+
+In the first job (head `9a443ff`) the server's VmHWM was 14.2 GB and its VmRSS 13.2 GB while serving, and the golden
+test peaked at 14.3 GB RSS: the Q8_0 staging read each text linear through the read-only file mapping and the pages
+stayed mapped. `e54688c` releases them after each tensor is quantized (Gufo's `ReleaseMappedPages`); the second job
+measured the figures above (VmHWM 0.71 GB). Parity was identical in both jobs.
 
 ## What is cpu-tested and its result
 
@@ -154,7 +202,7 @@ weights option in `config`, `embedding_runner` and `rerank_runner`: default foll
 it, and the runner reports the `-q8` id under Q8_0 (cpu-tested; 13 of 13 `ctest -L cpu`, see `docs/STATUS.md`).
 
 The HIP library, the golden tests and the engine smoke test compile for gfx1151 and the module compiles through
-the SDK install route; none of that has executed on a device.
+the SDK install route; the device runs are below and in "Q8_0 results" above.
 
 ## Device evidence (gfx1151, 2026-12-13; kit output directories in `docs/EVIDENCE.md`)
 

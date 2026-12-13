@@ -34,7 +34,7 @@
       "platforms": [
         "linux"
       ],
-      "notes": "DRAFT, placeholders: revision and digest are recomputed by the filer for the tagged 0.2.0 commit on a clean clone. Adds --qwen3-vl-weights q8_0|bf16 for both providers: the 252 text-trunk linears (q/k/v/o/gate/up/down of the 36 layers) are quantized to Q8_0 at load from the same official BF16 safetensors (no third-party file); the vision tower, embedding table, norms and heads stay BF16. A Q8_0 run answers as qwen3-vl-embedding-8b-q8 / qwen3-vl-reranker-8b-q8; bf16 behaves as 0.1.0. Expected slower than BF16 and slower to load; the gain is memory. FILER: replace this note with the measured figures and the default decision of docs/QUALITY.md (gate used, numbers beside the BF16 ones, which model defaults to Q8_0), and state what was not run. Nothing of 0.2.0 was measured when this draft was written."
+      "notes": "DRAFT: the filer writes the measured note into the registry entry (see docs/QUALITY.md, Q8_0 results)."
     }
   ]
 }

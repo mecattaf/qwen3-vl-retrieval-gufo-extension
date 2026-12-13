@@ -38,14 +38,19 @@ the directory to `--model`.
   norms, the whole vision tower with its FP32 residual stream, and the reranker head stay BF16.
 - **Ids.** A Q8_0 run answers as `qwen3-vl-embedding-8b-q8` / `qwen3-vl-reranker-8b-q8`; `bf16` answers under the
   0.1.0 ids `qwen3-vl-embedding-8b` / `qwen3-vl-reranker-8b`.
-- **Default rule.** Without the option a model follows its compiled default (`kEmbeddingQ8Default`,
-  `kRerankerQ8Default`). A model's Q8_0 form is the default only if it passed its filed parity gate on the device; if it
-  passed only the pre-declared relaxation it is opt-in; if it failed that, it is not offered and `q8_0` is refused
-  with an error. The gates and the result for each model are in `docs/QUALITY.md`; this README is updated with the
-  decision. Any other value is an error naming `q8_0` and `bf16`.
-- **Expected slower than BF16 and slower to load; the gain is memory** (about 9.8 GB of resident weights instead of
-  16.3 GB, an estimate until measured). Nothing in this section has been run on a device yet: see `docs/QUALITY.md`
-  ("Q8_0 results") and `docs/STATUS.md`.
+- **Defaults (decided on the device by the rule in `docs/QUALITY.md`, no gate moved).** A model's Q8_0 form is the
+  default only if it passed its filed parity gate; if it passed only the pre-declared relaxation it is opt-in.
+  - **Embedding: BF16 by default, Q8_0 opt-in.** Q8_0 scored cosine min 0.998066, mean 0.999073 over the 24 reference
+    cases (text min 0.999382): the filed gate's mean (0.9995) fails, the relaxation (mean >= 0.999, text min >= 0.998,
+    images min >= 0.997) passes. BF16 scores min 0.998624, mean 0.999560. The gap is the Q8_0 rounding itself added to
+    the BF16 error, case by case.
+  - **Reranker: Q8_0 by default.** Q8_0 is within 0.019824 of the FP32 reference scores on all 16 pairs (limit 0.02;
+    BF16: 0.011601), reference order kept. `--qwen3-vl-weights bf16` gives the 0.1.0 behaviour.
+  Any other value is an error naming `q8_0` and `bf16`.
+- **Slower than BF16; the gain is memory** (measured on gfx1151, same job): 9.78 GB of resident weights instead of
+  16.29 GB, peak GTT about 10.6 to 10.9 GiB instead of 15.7 to 16.1 GiB; 610 instead of 967 tokens/s (embedding set) and
+  700 instead of 976 tokens/s (reranker set); the load takes about 1 s longer (2.6 s of quantization on the host). See
+  `docs/QUALITY.md` ("Q8_0 results").
 
 ```
 gufo serve embedding --model <Qwen3-VL-Embedding-8B directory> --qwen3-vl-weights q8_0 --served-model-name qwen3-vl-embedding-8b-q8

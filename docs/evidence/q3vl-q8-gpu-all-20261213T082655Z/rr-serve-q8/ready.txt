@@ -1,0 +1,6 @@
+ready=1 after 5.1 s
+VmHWM:	  660556 kB
+VmRSS:	  406108 kB
+RssAnon:	  118116 kB
+RssFile:	  156916 kB
+models lists qwen3-vl-reranker-8b-q8: 1

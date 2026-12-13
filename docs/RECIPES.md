@@ -142,12 +142,11 @@ The filer installs the tagged public commit into an empty store:
 
 ```sh
 remote-exec compute-host --cwd $W -- bash $K/payloads/q3vl-q8-url-install.sh <tag commit>
-$L Q3VL_EXPECT=q8_0 $CP q3vl-url-smoke-q8 $K/payloads/q3vl-q8-url-smoke.sh 900 13
+$L Q3VL_EXPECT_EMB=bf16 Q3VL_EXPECT_RR=q8_0 $CP q3vl-url-smoke-q8 $K/payloads/q3vl-q8-url-smoke.sh 900 18
 ```
 
-`Q3VL_EXPECT` is the default the release ended with (`q8_0`, or `bf16` when the default rule turned it off; then
-need_GiB 18 is safer). The smoke serves each model without the option and checks the load log and `/v1/models`.
-It is its own job (the name contains `url-smoke`, max_s <= 900, so the queue serves it first).
+`Q3VL_EXPECT_EMB` and `Q3VL_EXPECT_RR` are the defaults the release ended with (0.2.0: embedding `bf16`, the
+default rule made its Q8_0 opt-in; reranker `q8_0`). need_GiB 18, because the embedding loads BF16 (peak GTT 16.1 GiB).
 
 ## 9. Payload map
 

@@ -32,23 +32,31 @@ The golden test binaries print their built-in gate, which is the planned one (mi
 embedding they therefore print `embedding_golden: FAILED`. The rule used for filing is applied to the numbers they print
 (`docs/QUALITY.md`, "Why the image minimum is relaxed to 0.998"). Device lane time used by this unit: about 27 minutes.
 
-## Q8_0 runs (0.2.0): skeleton, every row `not run`
+## Q8_0 runs (0.2.0)
 
-Filled by the hardware unit after each job (kit output directory, head, result). Gates and the default rule:
-`docs/QUALITY.md`.
+Both jobs ran with the weights in the page cache of a local disk and without CPU-lane work beside them (no `overlap`
+marker), so their speeds are clean; the kernel log of both is free of amdgpu resets, timeouts and faults. Gates and the
+default rule: `docs/QUALITY.md`. `9a443ff` and `e54688c` are development commits; `e54688c` equals the released source
+outside `docs/`, `README.md`, `extension.json` (help text of the option) and `tools/`.
 
 | Kit output directory | Head | What | Result |
 |---|---|---|---|
-| `q3vl-q8-gpu-emb-<UTC>` (`ops/`) | | `q8_ops_hip_test` on the device | not run |
-| `q3vl-q8-gpu-emb-<UTC>` (`emb-golden-q8/`) | | embedding golden, 24 cases, `--weights q8_0` | not run |
-| `q3vl-q8-gpu-emb-<UTC>` (`emb-serve-q8/`) | | `gufo serve embedding --qwen3-vl-weights q8_0`, `/v1/models` shows `qwen3-vl-embedding-8b-q8`, text, image, image+text | not run |
-| `q3vl-q8-gpu-emb-<UTC>` (`emb-golden-bf16/`) | | embedding golden, `--weights bf16`, same job (resident bytes, peak GTT, load, tokens/s beside Q8_0) | not run |
-| `q3vl-q8-gpu-rr-<UTC>` (`rr-golden-q8/`) | | reranker golden, 16 pairs, `--weights q8_0` | not run |
-| `q3vl-q8-gpu-rr-<UTC>` (`rr-serve-q8/`) | | `gufo serve rerank --qwen3-vl-weights q8_0`, `/v1/models` shows `qwen3-vl-reranker-8b-q8`, `q3vl_rerank_check.py` | not run |
-| `q3vl-q8-gpu-rr-<UTC>` (`rr-golden-bf16/`) | | reranker golden, `--weights bf16`, same job | not run |
-| `q3vl-q8-ref-emb-20261213T075735Z` (cpu lane) | tools | official code in FP32 with Q8_0-rounded text linears, 24 cases (diagnostic) | cpu lane, 2026-12-13, 574 s: min 0.999005, mean 0.999505 against the FP32 reference (text min 0.999542, images min 0.999220, mixed min 0.999005); results in `tests/fixtures/reference/embedding-q8round/` |
-| `q3vl-q8-ref-rr-20261213T080011Z` (cpu lane) | tools | the same, 16 pairs (diagnostic) | cpu lane, 2026-12-13, 166 s: max score difference 0.011729, mean 0.002820 against the FP32 reference, 0 of 18 ordered pairs wrong; results in `tests/fixtures/reference/rerank-q8round/` |
-| `q3vl-url-smoke-q8-<UTC>` | tag | by-URL install of the 0.2.0 tag into an empty store; default weights; one request each | not run |
+| `q3vl-q8-gpu-emb-20261213T082034Z` (`ops/`) | `9a443ff` | `q8_ops_hip_test` on the device | passed: all Q8_0 `Dense`/`Project` cases and the four trunk shapes at n = 1, 8, 31, 32, 257, 1024 within 1e-05 relative (worst 5.4e-08) |
+| `q3vl-q8-gpu-emb-20261213T082034Z` (`emb-golden-q8/`) | `9a443ff` | embedding golden, 24 cases, `--weights q8_0` | min 0.998066 (i01_grad_224x224), mean 0.999073; text min 0.999382 mean 0.999561; image min 0.998066 mean 0.998600; mixed min 0.998339 mean 0.998552; 0 errors, 0 id/grid differences. G-emb as filed fails (mean), G-emb-q8r passes. Resident 9777930720 bytes, load 4.8 s (quantization 2.5 s), 602.0 tokens/s, peak GTT 10.85 GiB, peak RSS 14.3 GB (mapped file pages, fixed in `e54688c`) |
+| `q3vl-q8-gpu-emb-20261213T082034Z` (`emb-serve-q8/`) | `9a443ff` | `gufo serve embedding --qwen3-vl-weights q8_0` | `/v1/models` lists `qwen3-vl-embedding-8b-q8`; text 0.999556, image 0.998066, image+text 0.998348 (equal to the golden values); `prompt_name`, `dimensions` 256, batch of two work; ready after 6.1 s; VmHWM 14.2 GB, VmRSS 13.2 GB (mapped file pages, fixed in `e54688c`); peak GTT 10.41 GiB |
+| `q3vl-q8-gpu-emb-20261213T082034Z` (`emb-golden-bf16/`) | `9a443ff` | embedding golden, `--weights bf16`, same job | min 0.998624, mean 0.999560 (identical to 0.1.0); resident 16289587680 bytes, load 4.5 s, 786.4 tokens/s, peak GTT 16.14 GiB |
+| `q3vl-q8-gpu-all-20261213T082655Z` (`ops/`) | `e54688c` | `q8_ops_hip_test` | passed (as above) |
+| `q3vl-q8-gpu-all-20261213T082655Z` (`emb-golden-q8/`) | `e54688c` | embedding golden, 24 cases, `--weights q8_0` | identical cosines to the first job (min 0.998066, mean 0.999073); resident 9777930720 bytes, load 4.8 s (quantization 2.6 s), 320.0 ms per case, 610.2 tokens/s, peak GTT 10.85 GiB, peak RSS 0.95 GB |
+| `q3vl-q8-gpu-all-20261213T082655Z` (`emb-serve-q8/`) | `e54688c` | `gufo serve embedding --qwen3-vl-weights q8_0` | **passed**: `/v1/models` lists `qwen3-vl-embedding-8b-q8`; text 0.999556, image 0.998066, image+text 0.998348; ready after 5.1 s; VmHWM 0.71 GB, VmRSS 0.52 GB at the end (RssAnon 0.18 GB, RssFile 0.20 GB); peak GTT 10.41 GiB |
+| `q3vl-q8-gpu-all-20261213T082655Z` (`emb-golden-bf16/`) | `e54688c` | embedding golden, `--weights bf16`, same job | min 0.998624, mean 0.999560; load 3.9 s, 202.0 ms per case, 966.7 tokens/s, peak GTT 16.14 GiB, peak RSS 0.81 GB |
+| `q3vl-q8-gpu-all-20261213T082655Z` (`rr-golden-q8/`) | `e54688c` | reranker golden, 16 pairs, `--weights q8_0` | **G-rr passes**: max score difference 0.019824 (q4_mixed/d1), mean 0.002858, 0 over 0.02; 0 of 18 ordered pairs wrong; tier A max 0.019824, tier B max 0.004457; 0 errors, 0 id/grid differences; resident 9777930720 bytes, load 4.8 s (quantization 2.6 s), 322.7 ms per pair, 700.1 tokens/s, peak GTT 10.58 GiB, peak RSS 0.94 GB |
+| `q3vl-q8-gpu-all-20261213T082655Z` (`rr-serve-q8/`) | `e54688c` | `gufo serve rerank --qwen3-vl-weights q8_0`, `q3vl_rerank_check.py` | **passed**: `/v1/models` lists `qwen3-vl-reranker-8b-q8`; text query with four text documents max difference 0.011580, the reference order; one image document 0.437569 against 0.442026; four image documents (reported) max 0.004457, the reference order; ready after 5.1 s; VmHWM 0.66 GB, VmRSS 0.48 GB at the end; peak GTT 10.62 GiB |
+| `q3vl-q8-gpu-all-20261213T082655Z` (`rr-golden-bf16/`) | `e54688c` | reranker golden, `--weights bf16`, same job | max 0.011601, mean 0.002409 (identical to 0.1.0); load 4.0 s, 231.4 ms per pair, 976.4 tokens/s, peak GTT 15.73 GiB |
+| `q3vl-q8-ref-emb-20261213T075735Z` (cpu lane) | tools | official code in FP32 with Q8_0-rounded text linears, 24 cases (diagnostic) | cpu lane, 574 s: min 0.999005, mean 0.999505 against the FP32 reference (text min 0.999542, images min 0.999220, mixed min 0.999005); results in `tests/fixtures/reference/embedding-q8round/` |
+| `q3vl-q8-ref-rr-20261213T080011Z` (cpu lane) | tools | the same, 16 pairs (diagnostic) | cpu lane, 166 s: max score difference 0.011729, mean 0.002820 against the FP32 reference, 0 of 18 ordered pairs wrong; results in `tests/fixtures/reference/rerank-q8round/` |
+| `q3vl-url-smoke-q8-<UTC>` | tag | by-URL install of the 0.2.0 tag into an empty store; each model served without the option (embedding: BF16, reranker: Q8_0); one request each | done by the filer at release |
+
+Device lane time used by the two Q8_0 jobs: about 2.5 minutes.
 
 ## Not run on the device
 

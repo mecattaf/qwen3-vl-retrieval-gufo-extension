@@ -130,8 +130,11 @@ against both checkpoint indexes (exactly 252, none under `model.visual.`).
 safetensors, quantized with `QuantizeQ8MatrixFromBf16` on at most 8 host threads (BF16 widened to FP32; blocks of 32
 values along the input dimension, `d = amax / 127` stored as binary16, `q = roundf(x / d)` with the unrounded `d`, 34
 bytes per block, the rule of ggml's `quantize_row_q8_0_ref`; the result does not depend on the thread count),
-uploaded, and dropped; one tensor at a time. An F32 source is refused. Load is therefore slower than BF16: the same
-16 GB are read, plus the quantization (`quantize_s` in the load log).
+uploaded, and dropped; one tensor at a time. After each tensor is quantized its mapped BF16 pages are released from
+the process (Gufo's `gufo::platform::ReleaseMappedPages`, public header `platform/prefault.hpp`; the pages stay in the
+page cache and the mapping stays valid). Without that the server kept 13.2 GB of file pages resident while serving
+(measured, first device job). An F32 source is refused. Load is therefore slower than BF16: the same 16 GB are read,
+plus the quantization (`quantize_s` in the load log; 2.6 s measured).
 
 **The Q8 branch of `Runtime::Matmul`** is the first branch: `if (w.q8)` calls `MatmulQ8`. It throws on a bias (the text
 linears have none), widens the BF16 input rows to FP32, calls the Q8_0 `Dense` kernels of `src/q8/ops.hip` (FP32
@@ -142,9 +145,11 @@ allocated at load for min(max_tokens, 4096) rows (about 617 MB, `q8_scratch_mib=
 length). Attention, rotary, RMSNorm, SwiGLU, residuals, DeepStack and both heads are the BF16 code of the sections
 above. The quantizer and kernels are copied from the sibling reranker extension (`UPSTREAM.md`, `src/q8/README.md`).
 
-Memory (assumed until measured on the device): text linears 6.948e9 weights x 34/32 = 7.38e9 B, embedding table
-1.245e9 B, vision tower about 1.16e9 B, norms and mergers small: about 9.8 GB (9.1 GiB) resident against 16.29 GB in
-BF16, plus the 617 MB of Q8 scratch. Expected slower than BF16 per token and slower to load; the gain is memory.
+Memory (measured on gfx1151, `docs/QUALITY.md`): text linears 6.948e9 weights x 34/32 = 7.38e9 B, embedding table
+1.245e9 B, vision tower about 1.16e9 B, norms and mergers small: 9,777,930,720 B (9.11 GiB) resident against
+16,289,587,680 B in BF16, plus the 617 MB of Q8 scratch; peak GTT 10.6 to 10.9 GiB against 15.7 to 16.1 GiB. Slower
+than BF16 per token (0.63x on the embedding set, 0.72x on the reranker set) and about 1 s slower to load; the gain is
+memory.
 
 ## Memory plan
 

@@ -75,7 +75,7 @@
         "qwen3-vl-embedding",
         "qwen3-vl-reranker"
       ],
-      "help": "Weights of the text trunk: q8_0 (the official BF16 weights quantized to Q8_0 at load; about 9.8 GB resident, slower to load and to run than bf16) or bf16 (as in 0.1.0). Default: q8_0 for a model whose Q8_0 form passed its parity gate (see the README). A q8_0 run answers under the model id with the -q8 suffix"
+      "help": "Weights of the text trunk: q8_0 (the official BF16 weights quantized to Q8_0 at load; 9.78 GB resident instead of 16.29 GB, slower to load and to run than bf16) or bf16 (as in 0.1.0). Default: bf16 for the embedding (its Q8_0 form passed only the relaxed parity gate) and q8_0 for the reranker; see the README. A q8_0 run answers under the model id with the -q8 suffix"
     }
   ],
   "targets": {
