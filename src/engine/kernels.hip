@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <bit>
 #include <cfloat>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstring>
@@ -23,12 +24,16 @@
 #include <mutex>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <tuple>
 #include <utility>
 
 #include <gufo/ext/experimental/weight_upload.hpp>
 #include "src/engine/bf16.hpp"
 #include "src/engine/runtime.hpp"
+#include "src/engine/tables.hpp"
+#include "src/q8/ops.hpp"
+#include "src/q8/q8_quantize.hpp"
 
 namespace qwen3_vl_retrieval::engine {
 namespace {
@@ -499,13 +504,13 @@ void Check(hipError_t status) {
 }
 
 Matrix Matrix::Slice(int start, int count) const {
-  if (packed || start < 0 || count < 0 || start > rows - count)
+  if (packed || q8 || start < 0 || count < 0 || start > rows - count)
     throw std::logic_error("invalid qwen3_vl_retrieval tensor slice");
   return {owner, data + static_cast<std::size_t>(start) * cols, count, cols};
 }
 
 Matrix Matrix::Reshape(int r, int c) const {
-  if (packed || r <= 0 || c <= 0 || static_cast<std::size_t>(r) * c != size())
+  if (packed || q8 || r <= 0 || c <= 0 || static_cast<std::size_t>(r) * c != size())
     throw std::logic_error("invalid qwen3_vl_retrieval tensor reshape");
   return {owner, data, r, c};
 }
@@ -560,12 +565,36 @@ struct Runtime::Pool {
   }
 };
 
-Runtime::Runtime(const Weights& weights)
-    : pool_(std::make_shared<Pool>()), weights_(weights) {
+Runtime::Runtime(const Weights& weights, bool weights_q8, std::size_t max_rows)
+    : pool_(std::make_shared<Pool>()), weights_(weights),
+      weights_q8_(weights_q8) {
   Check(hipStreamCreateWithFlags(&stream_, hipStreamNonBlocking));
   try {
     BlasCheck(hipblasCreate(&blas_));
     BlasCheck(hipblasSetStream(blas_, stream_));
+    if (weights_q8_) {
+      // One Dense call serves at most q8_chunk_ rows; longer inputs run in
+      // chunks (rows are independent). Everything is allocated now.
+      namespace q8 = qwen3_vl_retrieval_q8;
+      constexpr std::size_t kChunk = 4096;
+      q8_chunk_ = static_cast<int>(std::clamp<std::size_t>(max_rows, 1, kChunk));
+      const std::size_t rows = static_cast<std::size_t>(q8_chunk_);
+      q8_x_ = Raw(rows * kTextFfn * 4);
+      q8_y_ = Raw(rows * kTextFfn * 4);
+      q8_split_ = Raw(q8::gpu::DenseWorkspaceBytes(rows, kTextFfn));
+      q8_row_max_ = Raw(rows * sizeof(unsigned));
+      q8_partial_ = Raw(q8::gpu::SplitPartialBytes());
+      q8_tickets_ = Raw(q8::gpu::kMaxSplitUnits * sizeof(unsigned));
+      Check(hipMemsetAsync(q8_tickets_.data, 0,
+                           q8::gpu::kMaxSplitUnits * sizeof(unsigned),
+                           stream_));
+      Check(hipStreamSynchronize(stream_));
+      q8_scratch_bytes_ = rows * kTextFfn * 8 +
+                          q8::gpu::DenseWorkspaceBytes(rows, kTextFfn) +
+                          rows * sizeof(unsigned) +
+                          q8::gpu::SplitPartialBytes() +
+                          q8::gpu::kMaxSplitUnits * sizeof(unsigned);
+    }
   } catch (...) {
     if (blas_)
       (void)hipblasDestroy(blas_);
@@ -583,6 +612,7 @@ Runtime::~Runtime() {
       (void)hipEventDestroy(staging_done_[i]);
   }
   device_weights_.clear();
+  q8_x_ = q8_y_ = q8_split_ = q8_row_max_ = q8_partial_ = q8_tickets_ = {};
   packed_source_ = {};
   packed_input_ = {};
   pool_.reset();
@@ -681,6 +711,8 @@ Matrix Runtime::Weight(std::string_view name) {
   if (auto it = device_weights_.find(name); it != device_weights_.end())
     return it->second;
   const auto& w = weights_.Get(name);
+  if (weights_q8_ && IsQ8TextLinear(name))
+    return UploadQ8(name, w);
   auto target = Stage(w);
   UploadMapped(target.raw.data ? target.raw.data : target.m.data, w.data,
                w.bytes);
@@ -708,7 +740,8 @@ void Runtime::UploadAll(std::string_view prefix) {
   if (!streamed) {
     weights_.Prefetch(prefix);
     for (const auto& [name, w] : weights_.Group(prefix)) {
-      if (device_weights_.contains(name))
+      if (device_weights_.contains(name) ||
+          (weights_q8_ && IsQ8TextLinear(name)))
         continue;
       auto target = Stage(*w);
       UploadMapped(target.raw.data ? target.raw.data : target.m.data, w->data,
@@ -716,7 +749,58 @@ void Runtime::UploadAll(std::string_view prefix) {
       Store(name, *w, std::move(target));
     }
   }
+  if (weights_q8_) {
+    // The text linears never go through the file-streaming path: they are
+    // read from the mapping, quantized and uploaded one tensor at a time.
+    bool any = false;
+    for (const auto& [name, w] : weights_.Group(prefix)) {
+      if (!IsQ8TextLinear(name) || device_weights_.contains(name))
+        continue;
+      UploadQ8(name, *w);
+      any = true;
+    }
+    if (any)
+      upload_note_ += "; quantized q8_0 (text linears)";
+  }
   prefetched_groups_.push_back(prefix);
+}
+
+// Quantizes one text linear from the mapped BF16 rows to GGUF Q8_0 blocks on
+// the host (at most 8 threads; the bytes do not depend on the thread count),
+// uploads the blocks and keeps the logical shape. The host buffer is dropped
+// on return.
+Matrix Runtime::UploadQ8(std::string_view name, const engine::Weight& w) {
+  if (!w.bf16)
+    throw std::runtime_error(
+        "qwen3_vl_retrieval Q8_0 weights need a BF16 source, but " +
+        std::string(name) + " is F32");
+  if (w.shape.size() != 2 || w.shape[0] <= 0 || w.shape[1] <= 0 ||
+      w.shape[1] % 32 != 0 ||
+      w.bytes != static_cast<std::size_t>(w.shape[0]) * w.shape[1] * 2 ||
+      reinterpret_cast<std::uintptr_t>(w.data) % 2 != 0)
+    throw std::runtime_error(
+        "qwen3_vl_retrieval cannot quantize " + std::string(name) +
+        " to Q8_0 (needs an aligned BF16 matrix with columns a multiple of 32)");
+  namespace q8 = qwen3_vl_retrieval_q8;
+  const int rows = w.shape[0], cols = w.shape[1];
+  const auto begin = std::chrono::steady_clock::now();
+  std::vector<std::uint8_t> blocks(static_cast<std::size_t>(rows) *
+                                   q8::Q8RowBytes(static_cast<std::size_t>(cols)));
+  q8::QuantizeQ8MatrixFromBf16(
+      static_cast<const std::uint16_t*>(w.data), static_cast<std::size_t>(rows),
+      static_cast<std::size_t>(cols), blocks.data(),
+      std::clamp(std::thread::hardware_concurrency(), 1U, 8U));
+  q8_seconds_ += std::chrono::duration<double>(
+                     std::chrono::steady_clock::now() - begin)
+                     .count();
+  auto raw = Raw(blocks.size());
+  UploadMapped(raw.data, blocks.data(), blocks.size());
+  Synchronize();
+  Matrix m{raw.owner, raw.data, rows, cols};
+  m.q8 = true;
+  weight_bytes_ += blocks.size();
+  device_weights_.emplace(std::string(name), m);
+  return m;
 }
 
 Runtime::StagedWeight Runtime::Stage(const engine::Weight& w) {
@@ -762,6 +846,8 @@ bool Runtime::UploadGroup(std::string_view prefix) {
   };
   for (const auto& [name, w] : weights_.Group(prefix)) {
     if (device_weights_.contains(name))
+      continue;
+    if (weights_q8_ && IsQ8TextLinear(name))
       continue;
     const auto bytes = w->bf16 ? w->bytes : w->bytes + w->bytes / 2;
     // A tensor larger than the budget is uploaded alone.
@@ -835,12 +921,55 @@ Matrix Runtime::PackedInput(const Matrix& x) {
   return packed_input_;
 }
 
+// A Q8_0 text linear: widen the BF16 input rows to FP32, run the Q8_0 Dense
+// kernels (FP32 in, FP32 accumulation, FP32 out) and round the result to BF16
+// with round-to-nearest-even, the result type of the BF16 GEMM path. Rows are
+// independent, so long inputs run in chunks that fit the scratch.
+void Runtime::MatmulQ8(const Matrix& x, const Matrix& w, Matrix& output) {
+  namespace q8 = qwen3_vl_retrieval_q8;
+  if (x.packed || output.packed || !q8_chunk_)
+    throw std::logic_error("qwen3_vl_retrieval Q8_0 projection contract mismatch");
+  const q8::Tensor tensor{w.data, gufo::core::GgmlType::kQ8_0,
+                          static_cast<std::uint32_t>(w.cols),
+                          static_cast<std::uint32_t>(w.rows),
+                          static_cast<std::size_t>(w.rows) *
+                              q8::Q8RowBytes(static_cast<std::size_t>(w.cols))};
+  const q8::gpu::DenseWorkspace workspace{
+      q8_split_.data, static_cast<unsigned*>(static_cast<void*>(q8_row_max_.data)),
+      static_cast<float*>(static_cast<void*>(q8_partial_.data)),
+      static_cast<unsigned*>(static_cast<void*>(q8_tickets_.data))};
+  auto* const scratch_x = reinterpret_cast<float*>(q8_x_.data);
+  auto* const scratch_y = reinterpret_cast<float*>(q8_y_.data);
+  if (w.cols > kTextFfn || w.rows > kTextFfn)
+    throw std::logic_error("qwen3_vl_retrieval Q8_0 projection exceeds scratch");
+  for (int start = 0; start < x.rows; start += q8_chunk_) {
+    const int n = std::min(q8_chunk_, x.rows - start);
+    const auto in_count = static_cast<std::size_t>(n) * w.cols;
+    const auto out_count = static_cast<std::size_t>(n) * w.rows;
+    Bf16ToFloat<<<Blocks(in_count), 256, 0, stream_>>>(
+        reinterpret_cast<const B*>(x.data + static_cast<std::size_t>(start) * w.cols),
+        scratch_x, in_count);
+    q8::gpu::Dense(tensor, scratch_x, scratch_y, n, stream_, workspace);
+    FloatToBf16<<<Blocks(out_count), 256, 0, stream_>>>(
+        scratch_y,
+        reinterpret_cast<B*>(output.data + static_cast<std::size_t>(start) * w.rows),
+        out_count);
+  }
+  Check(hipGetLastError());
+}
+
 void Runtime::Matmul(const Matrix& x, const Matrix& w, Matrix& output,
                      const Matrix* bias, bool convolution) {
   if (x.cols != w.cols || output.cols != w.rows || output.rows != x.rows)
     throw std::logic_error("qwen3_vl_retrieval GEMM shape mismatch");
   if (bias && bias->size() != static_cast<std::size_t>(output.cols))
     throw std::logic_error("qwen3_vl_retrieval bias shape mismatch");
+  if (w.q8) {
+    if (bias)
+      throw std::logic_error("qwen3_vl_retrieval Q8_0 projection takes no bias");
+    MatmulQ8(x, w, output);
+    return;
+  }
   if (w.packed) {
     if (bias)
       throw std::logic_error("qwen3_vl_retrieval packed projection contract mismatch");

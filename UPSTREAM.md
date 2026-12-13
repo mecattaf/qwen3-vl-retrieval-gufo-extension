@@ -52,3 +52,12 @@ removed are in `docs/ENGINE.md`.
 `tools/`, `tests/` and `docs/` are outside the manifest's `production_paths`. `tools/reference` and
 `tools/fixtures` run on the author's machines with Python, torch, transformers and Pillow to produce the committed
 fixtures; the module itself never runs Python. `tools/kit` holds the device check scripts (serve check, tap comparison), which only talk to a running `gufo serve`.
+
+## Q8_0 text linears (`src/q8/`)
+
+Copied unchanged from the sibling reranker extension's `q8-shared` branch at
+commit `43de242` (quantizer, device kernels, `tests/q8_quantize_test.cpp`,
+`tests/q8_ops_hip_test.cpp`, `tests/fixtures/q8/`, `tools/reference/q8_round.py`),
+except `src/q8/q8_namespace.hpp`, whose one line names this extension's
+namespace (`qwen3_vl_retrieval_q8`). Origins are listed in `src/q8/README.md`
+and `THIRD_PARTY_NOTICES.md`.

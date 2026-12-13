@@ -62,6 +62,9 @@ struct Matrix {
   int rows{0};
   int cols{0};
   bool packed{false};
+  /// Q8_0 blocks (34 bytes per 32 values of a row), not BF16 values. `rows`
+  /// and `cols` stay the logical matrix shape; only Runtime::Matmul reads it.
+  bool q8{false};
   std::size_t size() const { return static_cast<std::size_t>(rows) * cols; }
   Matrix Slice(int start, int count) const;
   Matrix Reshape(int r, int c) const;
@@ -83,7 +86,11 @@ void NormalizeFloatRows(const float* input, std::uint16_t* output,
 
 class Runtime {
 public:
-  explicit Runtime(const Weights& weights);
+  /// With `weights_q8`, the text-trunk linears (IsQ8TextLinear) become Q8_0 at
+  /// load, and the Q8 matmul scratch for sequences of up to `max_rows` rows
+  /// is allocated here, so memory pressure shows at load.
+  explicit Runtime(const Weights& weights, bool weights_q8 = false,
+                   std::size_t max_rows = 0);
   ~Runtime();
   Runtime(const Runtime&) = delete;
   Runtime& operator=(const Runtime&) = delete;
@@ -137,6 +144,10 @@ public:
   /// Upper bound of freed blocks kept for reuse.
   void SetCacheLimit(std::size_t bytes);
   std::size_t WeightBytes() const { return weight_bytes_; }
+  /// Seconds spent quantizing text linears to Q8_0 (0 when not in Q8 mode).
+  double Q8QuantizeSeconds() const { return q8_seconds_; }
+  /// Device bytes of the Q8 matmul scratch and Dense workspace (0 otherwise).
+  std::size_t Q8ScratchBytes() const { return q8_scratch_bytes_; }
   /// How the weights reached the device: "streamed" (bounded file reads),
   /// or "mapped" with the reason streaming was not used.
   const std::string& UploadNote() const { return upload_note_; }
@@ -154,6 +165,13 @@ private:
   Matrix packed_source_, packed_input_;
   std::size_t weight_bytes_{0};
   std::string upload_note_{"streamed"};
+  // Q8_0 text linears. Rows run through Matmul in chunks of at most
+  // q8_chunk_ so the FP32 scratch and the Dense workspace stay bounded.
+  bool weights_q8_{false};
+  int q8_chunk_{0};
+  double q8_seconds_{0};
+  std::size_t q8_scratch_bytes_{0};
+  Matrix q8_x_, q8_y_, q8_split_, q8_row_max_, q8_partial_, q8_tickets_;
   // Pinned buffers for weight uploads; see Runtime::UploadMapped.
   std::array<void*, 2> staging_{};
   std::array<hipEvent_t, 2> staging_done_{};
@@ -166,6 +184,8 @@ private:
   void UploadMapped(void* device, const void* host, std::size_t bytes);
   StagedWeight Stage(const engine::Weight& w);
   bool UploadGroup(std::string_view prefix);
+  Matrix UploadQ8(std::string_view name, const engine::Weight& w);
+  void MatmulQ8(const Matrix& x, const Matrix& w, Matrix& output);
   Matrix Store(std::string_view name, const engine::Weight& w,
                StagedWeight target);
   void Matmul(const Matrix& x, const Matrix& w, Matrix& output,

@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "src/engine/tables.hpp"
 #include "src/weights.hpp"
 #include "tests/support.hpp"
 
@@ -170,6 +171,68 @@ int main() {
               std::to_string(in_index.size()));
     Check(expected.size() == (reranker ? 750U : 749U), "tensor count");
   }
+
+  // Q8_0 weight mode: on the fixture checkpoints' tensor lists (the
+  // embedding and the reranker index), the engine quantizes exactly the seven
+  // linear kinds of every text layer (252 tensors) and nothing else: no
+  // embedding table, norm, q/k norm, bias or head, and nothing under
+  // model.visual. Shapes: columns a multiple of 32.
+  for (bool reranker : {false, true}) {
+    const std::string which = reranker ? "reranker" : "embedding";
+    std::set<std::string> marked;
+    std::set<std::string> kinds;
+    for (const engine::TensorSpec& spec : engine::ExpectedTensors()) {
+      if (!engine::IsQ8TextLinear(spec.name)) continue;
+      marked.insert(spec.name);
+      const std::string prefix = "model.language_model.layers.";
+      Check(spec.name.starts_with(prefix), "q8 only in text layers: " + spec.name);
+      Check(!spec.name.starts_with("model.visual."), "q8 never in the tower");
+      const std::size_t dot = spec.name.find('.', prefix.size());
+      kinds.insert(spec.name.substr(dot + 1));
+      Check(spec.shape.size() == 2 && spec.shape[1] % 32 == 0,
+            "q8 tensor is a matrix with columns a multiple of 32: " + spec.name);
+    }
+    Check(marked.size() == 36 * 7, which + ": 252 tensors marked, got " +
+                                       std::to_string(marked.size()));
+    Check(kinds == std::set<std::string>({"self_attn.q_proj.weight",
+                                          "self_attn.k_proj.weight",
+                                          "self_attn.v_proj.weight",
+                                          "self_attn.o_proj.weight",
+                                          "mlp.gate_proj.weight",
+                                          "mlp.up_proj.weight",
+                                          "mlp.down_proj.weight"}),
+          which + ": the seven linear kinds");
+    for (int layer = 0; layer < 36; ++layer) {
+      const std::string base = "model.language_model.layers." + std::to_string(layer) + ".";
+      for (const char* kind : {"self_attn.q_proj", "self_attn.k_proj", "self_attn.v_proj",
+                               "self_attn.o_proj", "mlp.gate_proj", "mlp.up_proj",
+                               "mlp.down_proj"}) {
+        Check(marked.contains(base + kind + ".weight"), "layer " + std::to_string(layer) + " " + kind);
+      }
+    }
+  }
+  // Near misses stay as stored.
+  for (const char* name :
+       {"model.language_model.embed_tokens.weight", "model.language_model.norm.weight",
+        "model.language_model.layers.0.input_layernorm.weight",
+        "model.language_model.layers.0.post_attention_layernorm.weight",
+        "model.language_model.layers.0.self_attn.q_norm.weight",
+        "model.language_model.layers.0.self_attn.k_norm.weight",
+        "model.language_model.layers.0.self_attn.q_proj.bias",
+        "model.language_model.layers.36.self_attn.q_proj.weight",
+        "model.language_model.layers.00.self_attn.q_proj.weight",
+        "model.language_model.layers.100.mlp.up_proj.weight",
+        "model.language_model.layers.0self_attn.q_proj.weight",
+        "model.language_model.layers..mlp.up_proj.weight",
+        "model.language_model.layers.3.mlp.up_proj.weight.x",
+        "model.visual.blocks.0.attn.qkv.weight", "model.visual.blocks.0.mlp.linear_fc1.weight",
+        "model.visual.merger.linear_fc1.weight",
+        "model.visual.layers.0.self_attn.q_proj.weight", "lm_head.weight", ""}) {
+    Check(!engine::IsQ8TextLinear(name), std::string("not a q8 linear: ") + name);
+  }
+  Check(engine::IsQ8TextLinear("model.language_model.layers.35.mlp.down_proj.weight") &&
+            engine::IsQ8TextLinear("model.language_model.layers.7.self_attn.o_proj.weight"),
+        "bounds of the layer index");
 
   // The real checkpoints, when their directories are given: every expected
   // tensor is present as BF16 with the expected shape. QWEN3_VL_EMBEDDING_MODEL

@@ -6,6 +6,7 @@
 //
 //   qwen3_vl_retrieval_engine_smoke_hip_test [--model DIR] [--case text|image|both]
 //       [--taps DIR] [--tap-filter PREFIX] [--image-grid H W]
+//       [--weights q8_0|bf16]
 //
 // The model directory comes from --model or QWEN3_VL_EMBEDDING_MODEL (the
 // reranker's directory works too: the engine skips lm_head). Exit 77 without
@@ -125,7 +126,7 @@ Taps DumpTaps(const std::filesystem::path& dir, const std::string& label,
 }  // namespace
 
 int main(int argc, char** argv) {
-  std::string model, which = "both", taps_dir, filter;
+  std::string model, which = "both", taps_dir, filter, weights = "bf16";
   std::uint32_t grid_h = 8, grid_w = 12;
   for (int i = 1; i < argc; ++i) {
     const std::string arg = argv[i];
@@ -135,7 +136,13 @@ int main(int argc, char** argv) {
       which = argv[++i];
     else if (arg == "--taps" && i + 1 < argc)
       taps_dir = argv[++i];
-    else if (arg == "--tap-filter" && i + 1 < argc)
+    else if (arg == "--weights" && i + 1 < argc) {
+      weights = argv[++i];
+      if (weights != "q8_0" && weights != "bf16") {
+        std::fprintf(stderr, "--weights takes q8_0 or bf16\n");
+        return 2;
+      }
+    } else if (arg == "--tap-filter" && i + 1 < argc)
       filter = argv[++i];
     else if (arg == "--image-grid" && i + 2 < argc) {
       grid_h = static_cast<std::uint32_t>(std::stoul(argv[++i]));
@@ -157,7 +164,10 @@ int main(int argc, char** argv) {
 
   const auto start = std::chrono::steady_clock::now();
   std::string error;
-  auto engine = Engine::Open(model, EngineOptions{}, &error);
+  EngineOptions engine_options;
+  engine_options.weights_q8 = weights == "q8_0";
+  std::printf("weights: %s\n", weights.c_str());
+  auto engine = Engine::Open(model, engine_options, &error);
   if (!engine) {
     std::fprintf(stderr, "FAIL open: %s\n", error.c_str());
     return 1;
@@ -238,6 +248,6 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "%d failure(s)\n", failures);
     return 1;
   }
-  std::printf("engine_smoke: passed\n");
+  std::printf("engine_smoke: passed (weights %s)\n", weights.c_str());
   return 0;
 }

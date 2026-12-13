@@ -128,6 +128,30 @@ bool IsEngineTensor(std::string_view name) {
          name.starts_with("model.language_model.");
 }
 
+bool IsQ8TextLinear(std::string_view name) {
+  constexpr std::string_view kPrefix = "model.language_model.layers.";
+  if (!name.starts_with(kPrefix))
+    return false;
+  name.remove_prefix(kPrefix.size());
+  // The layer index: 1 or 2 digits, no leading zero, 0..35.
+  std::size_t digits = 0;
+  int layer = 0;
+  while (digits < name.size() && name[digits] >= '0' && name[digits] <= '9' &&
+         digits < 3)
+    layer = layer * 10 + (name[digits++] - '0');
+  if (digits == 0 || digits > 2 || (digits == 2 && name[0] == '0') ||
+      layer >= kTextLayers || digits >= name.size() || name[digits] != '.')
+    return false;
+  name.remove_prefix(digits + 1);
+  for (const std::string_view kind :
+       {"self_attn.q_proj.weight", "self_attn.k_proj.weight",
+        "self_attn.v_proj.weight", "self_attn.o_proj.weight",
+        "mlp.gate_proj.weight", "mlp.up_proj.weight", "mlp.down_proj.weight"})
+    if (name == kind)
+      return true;
+  return false;
+}
+
 bool ValidateSequence(const Sequence& sequence, const SequenceLimits& limits,
                       std::string* error) {
   const auto rows = sequence.ids.size();

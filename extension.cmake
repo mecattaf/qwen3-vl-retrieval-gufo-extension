@@ -14,6 +14,7 @@ gufo_extension_target(
     src/probe.cpp
     src/weights.cpp
     src/extension.cpp
+    src/q8/q8_quantize.cpp
   LINK_LIBRARIES
     gufo_ext_runtime
     gufo_ext_core

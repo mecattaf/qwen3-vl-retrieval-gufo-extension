@@ -164,7 +164,7 @@ int Usage(const std::string& message) {
   std::fprintf(stderr,
                "error: %s\nusage: qwen3_vl_retrieval_rerank_golden_hip_test "
                "[--smoke] [--case ID]... [--taps DIR] [--tap-filter PREFIX] "
-               "[--model DIR]\n",
+               "[--model DIR] [--weights q8_0|bf16]\n",
                message.c_str());
   return 2;
 }
@@ -201,7 +201,7 @@ bool PartsOf(const json::Value& parts, const fs::path& fixtures,
 int main(int argc, char** argv) {
   bool smoke = false;
   std::vector<std::string> only;
-  std::string taps_dir, tap_filter, model;
+  std::string taps_dir, tap_filter, model, weights = "bf16";
   for (int i = 1; i < argc; ++i) {
     const std::string arg = argv[i];
     const auto value = [&](std::string* out) {
@@ -223,6 +223,9 @@ int main(int argc, char** argv) {
       if (!value(&tap_filter)) return Usage("--tap-filter needs a prefix");
     } else if (arg == "--model") {
       if (!value(&model)) return Usage("--model needs a directory");
+    } else if (arg == "--weights") {
+      if (!value(&weights) || (weights != "q8_0" && weights != "bf16"))
+        return Usage("--weights takes q8_0 or bf16");
     } else {
       return Usage("unknown argument " + arg);
     }
@@ -330,9 +333,13 @@ int main(int argc, char** argv) {
 
   // ---- Load -----------------------------------------------------------------
   std::string error;
+  EngineOptions engine_options;
+  engine_options.weights_q8 = weights == "q8_0";
+  std::printf("weights: %s\n", weights.c_str());
   rerank::LoadReport report;
   const auto load_start = std::chrono::steady_clock::now();
-  auto runner = rerank::CreateRunner(model, ext::ParsedOptions{}, &error, &report);
+  auto runner = rerank::CreateRunner(model, ext::ParsedOptions{}, &error, &report,
+                                        engine_options);
   const double load_s = std::chrono::duration<double>(
                             std::chrono::steady_clock::now() - load_start)
                             .count();
@@ -499,12 +506,12 @@ int main(int argc, char** argv) {
   std::printf("RESULT {\"pairs\": %zu, \"errors\": %zu, \"id_differences\": %zu, "
               "\"max_diff\": %.6f, \"mean_diff\": %.6f, \"order_checked\": %zu, "
               "\"order_wrong\": %zu, \"load_s\": %.1f, \"ms_per_pair\": %.1f, "
-              "\"tokens_per_s\": %.1f, \"resident_bytes\": %zu, \"pass\": %s}\n",
+              "\"tokens_per_s\": %.1f, \"resident_bytes\": %zu, \"weights\": \"%s\", \"pass\": %s}\n",
               count, errors, id_mismatches, max_diff,
               count ? sum_diff / count : 0.0, order_checked, order_wrong, load_s,
               count ? total_seconds * 1e3 / count : 0.0,
               total_seconds > 0 ? total_tokens / total_seconds : 0.0,
-              report.resident_bytes, gate ? "true" : "false");
+              report.resident_bytes, weights.c_str(), gate ? "true" : "false");
   std::printf("rerank_golden: %s\n", gate ? "passed" : "FAILED");
   return gate ? 0 : 1;
 }

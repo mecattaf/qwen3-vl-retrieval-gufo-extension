@@ -98,6 +98,20 @@
       ],
       "role": "test"
     },
+    "qwen3_vl_retrieval_q8_quantize_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "qwen3_vl_retrieval_q8_ops_hip_test": {
+      "requires": [
+        "hip",
+        "linux",
+        "testing"
+      ],
+      "role": "test"
+    },
     "qwen3_vl_retrieval_engine_smoke_hip_test": {
       "requires": [
         "hip",
@@ -291,6 +305,15 @@
     {
       "target": "qwen3_vl_retrieval_engine_smoke_hip_test",
       "ctest": "qwen3_vl_retrieval.engine_smoke"
+    },
+    {
+      "target": "qwen3_vl_retrieval_q8_quantize_test",
+      "ctest": "qwen3_vl_retrieval.q8_quantize",
+      "check_pr": true
+    },
+    {
+      "target": "qwen3_vl_retrieval_q8_ops_hip_test",
+      "ctest": "qwen3_vl_retrieval.q8_ops"
     },
     {
       "target": "qwen3_vl_retrieval_text_tokenizer_test",

@@ -32,7 +32,8 @@ namespace qwen3_vl_retrieval::embedding {
 
 std::unique_ptr<Runner> CreateRunner(const std::string& model_root,
                                      const gufo::ext::ParsedOptions& options,
-                                     std::string* error, LoadReport* report) {
+                                     std::string* error, LoadReport* report,
+                                     const EngineOptions& engine_options) {
   const auto fail = [error](std::string message) {
     if (error != nullptr) {
       *error = std::move(message);
@@ -63,7 +64,7 @@ std::unique_ptr<Runner> CreateRunner(const std::string& model_root,
         "<|endoftext|>, the position the checkpoint pools");
   }
   const auto start = std::chrono::steady_clock::now();
-  std::unique_ptr<Engine> engine = Engine::Open(model_root, EngineOptions{}, &why);
+  std::unique_ptr<Engine> engine = Engine::Open(model_root, engine_options, &why);
   if (!engine) {
     return fail("qwen3-vl-embedding engine failed to load: " + why);
   }
@@ -74,9 +75,10 @@ std::unique_ptr<Runner> CreateRunner(const std::string& model_root,
   loaded.resident_bytes = engine->ResidentBytes();
   loaded.memory = engine->MemoryReport();
   std::fprintf(stderr,
-               "qwen3-vl-embedding: loaded %.2f GB of BF16 weights in %.1f s; "
+               "qwen3-vl-embedding: loaded %.2f GB of %s weights in %.1f s; "
                "max image tokens %u; %s\n",
                static_cast<double>(loaded.resident_bytes) / 1e9,
+               engine_options.weights_q8 ? "Q8_0 text-linear" : "BF16",
                loaded.seconds, settings.max_image_tokens,
                loaded.memory.c_str());
   if (report != nullptr) {

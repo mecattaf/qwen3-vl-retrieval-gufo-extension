@@ -24,6 +24,7 @@ if(TARGET gufo_qwen3_vl_retrieval_hip)
       src/engine/memory.cpp
       src/engine/forward.cpp
       src/engine/engine.cpp
+      src/q8/ops.hip
   )
   target_compile_options(gufo_qwen3_vl_retrieval_hip PRIVATE
     $<$<COMPILE_LANGUAGE:HIP>:-O3>
@@ -45,3 +46,15 @@ _qwen3_vl_retrieval_cpu_test(qwen3_vl_retrieval_engine_tables_test
 # It also proves that the HIP library links into an executable.
 _qwen3_vl_retrieval_gpu_test(qwen3_vl_retrieval_engine_smoke_hip_test
   tests/engine_smoke_hip_test.cpp engine_smoke)
+
+# Q8_0 text linears (src/q8, see src/q8/README.md). The quantizer test runs on
+# the CPU against a fixture in the ggml layout; the device test of the shared
+# kernels (labels hip;gpu;gfx1151;q8_ops) is not run in the CPU round.
+_qwen3_vl_retrieval_cpu_test(qwen3_vl_retrieval_q8_quantize_test
+  tests/q8_quantize_test.cpp q8_quantize)
+if(TARGET qwen3_vl_retrieval_q8_quantize_test)
+  target_compile_definitions(qwen3_vl_retrieval_q8_quantize_test PRIVATE
+    "GUFOEXT_Q8_FIXTURE_DIR=\"${_qwen3_vl_retrieval_fixture_dir}\"")
+endif()
+_qwen3_vl_retrieval_gpu_test(qwen3_vl_retrieval_q8_ops_hip_test
+  tests/q8_ops_hip_test.cpp q8_ops)

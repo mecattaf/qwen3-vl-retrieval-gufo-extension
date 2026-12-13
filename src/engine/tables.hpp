@@ -82,6 +82,11 @@ struct TensorSpec {
 [[nodiscard]] const std::vector<TensorSpec>& ExpectedTensors();
 /// True for the name prefixes the engine uploads.
 [[nodiscard]] bool IsEngineTensor(std::string_view name);
+/// True for exactly the tensors the Q8_0 weight mode quantizes: for layer
+/// 0..35 of the text model, self_attn.{q,k,v,o}_proj.weight and
+/// mlp.{gate,up,down}_proj.weight (252 tensors). The embedding table, every
+/// norm and everything under `model.visual.` stay as stored.
+[[nodiscard]] bool IsQ8TextLinear(std::string_view name);
 
 struct SequenceLimits {
   std::size_t max_tokens{16384};

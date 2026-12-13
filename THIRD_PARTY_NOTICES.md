@@ -65,3 +65,13 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Shared Q8_0 code (`src/q8/`)
+
+`src/q8/ops.hip`, `ops.hpp` and `q8_prefill.hpp` come from the
+qwen3-embedding-8b extension at v0.2.0 (`0b2f6e0`, MIT), which adapts
+`gufo-org/lfm3-gufo-extension` at `23efc07` (MIT, Copyright (c) 2026 gufo
+contributors); only namespace, include paths and header guards changed.
+`src/q8/q8_quantize.{hpp,cpp}` come from `mecattaf/reax-gufo-extension` at
+`ca57f02` (MIT); it follows ggml's `quantize_row_q8_0_ref` (MIT, Copyright (c)
+2023-2026 The ggml authors). `src/q8/README.md` has the details.
