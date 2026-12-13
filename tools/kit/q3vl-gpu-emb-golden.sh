@@ -5,7 +5,8 @@
 #   env WAIT=3600 bash gpu_job.sh q3vl-gpu-emb-golden payloads/q3vl-gpu-emb-golden.sh 900 24
 #       all 24 cases (the gate)
 #   env WAIT=3600 GOLDEN_ARGS="--smoke --taps taps" bash gpu_job.sh q3vl-gpu-emb-golden ... 900 24
-#       t01_cat and i01_grad_224x224, engine taps dumped under $1/taps/<case>/
+#       t01_cat and i02_shapes_448x320 (the cases with reference taps), engine taps under $1/taps/<case>/;
+#       compare off the lane with tools/kit/q3vl_compare_taps.py
 #   env WAIT=3600 GOLDEN_ARGS="--case i06_scene_500x375" ...
 # A relative --taps directory is placed under $1. Exit: the test's (0 pass, 1 gate failed or a case
 # errored, 2 bad argument, 77 no model or no reference), 3 when the weights or the binary are missing.

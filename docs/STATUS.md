@@ -18,7 +18,7 @@ Labels: **written** (code exists), **compiled** (built with the Gufo v0.41.0 SDK
 | Cases and FP32 reference (official model class, CPU) | `tests/fixtures/cases/**`, `tests/fixtures/reference/**`, `tools/reference/**` | captured on the CPU (24 embedding cases, 16 rerank pairs) |
 | Engine smoke test | `tests/engine_smoke_hip_test.cpp` | compiled, not run |
 | Embedding golden test (gate G-emb) | `tests/embedding_golden_hip_test.cpp` | compiled, not run |
-| Kit payloads | `tools/kit/q3vl-gpu-emb-golden.sh`, `tools/kit/q3vl-gpu-emb-serve.sh`, `tools/kit/q3vl_serve_check.py` | written and syntax-checked; the check script was exercised against a stub server returning the reference vectors; not run on the device |
+| Kit payloads and tools | `tools/kit/q3vl-gpu-emb-golden.sh`, `tools/kit/q3vl-gpu-emb-serve.sh`, `tools/kit/q3vl_serve_check.py`, `tools/kit/q3vl_compare_taps.py` | written and syntax-checked; the serve check was exercised against a stub server returning the reference vectors and the tap comparison on synthetic taps; not run on the device |
 | Reranker provider | branch `rerank` (later) | not on `main` |
 
 ## Behaviour of the embedding provider
@@ -61,9 +61,14 @@ directories with the checkpoints' tokenizer files; without them the text tests s
 
 | Step | Payload | need_GiB | max s | Pass rule |
 |---|---|---|---|---|
-| 2 smoke | `q3vl-gpu-emb-golden.sh` with `GOLDEN_ARGS="--smoke --taps taps"` | 24 | 900 | both cases run, cosine >= 0.999 (the gate on two cases) |
+| 2 smoke | `q3vl-gpu-emb-golden.sh` with `GOLDEN_ARGS="--smoke --taps taps"` | 24 | 1800 (the first load reads 16.3 GB over the network mount) | both cases run, cosine >= 0.999 (the gate on two cases) |
 | 3 gate G-emb | `q3vl-gpu-emb-golden.sh` | 24 | 900 | min cosine >= 0.999 and mean >= 0.9995 over 24 cases |
 | 4 serve | `q3vl-gpu-emb-serve.sh` | 24 | 1500 | install by the SDK route, `gufo serve embedding`, text, image and image+text requests each >= 0.999 against the reference |
+
+On a miss, compare the smoke run's taps with the reference taps off the lane (numpy; the reference venv has it):
+`python3 -I tools/kit/q3vl_compare_taps.py --engine <kit out>/taps --reference <reference taps>/embedding
+--summary tests/fixtures/reference/embedding/taps_summary.json`. It prints every tap in forward order with its
+cosine, worst row, max difference and relative error, and names the first tap below 0.999.
 
 The golden test prints per case the cosine, the milliseconds, tokens per second and whether its token ids and
 image grids equal the reference's, then the minimum and mean (overall, per tier, per kind), load seconds,

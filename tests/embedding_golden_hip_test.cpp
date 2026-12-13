@@ -16,7 +16,8 @@
 //       [--taps DIR] [--tap-filter PREFIX] [--model DIR]
 //
 //   --smoke          one text case (t01_cat) and one image case
-//                    (i01_grad_224x224)
+//                    (i02_shapes_448x320): the two cases with reference
+//                    taps (compare with tools/kit/q3vl_compare_taps.py)
 //   --case ID        run only this case (repeatable)
 //   --taps DIR       dump the engine taps of every case run as
 //                    DIR/<case>/<name>.f32 (little-endian float32, row-major)
@@ -64,7 +65,8 @@ namespace fs = std::filesystem;
 constexpr double kGateMin = 0.999;
 constexpr double kGateMean = 0.9995;
 constexpr std::size_t kDim = 4096;
-const std::vector<std::string> kSmokeCases{"t01_cat", "i01_grad_224x224"};
+// The two cases capture.py dumped reference taps for (TAP_CASES).
+const std::vector<std::string> kSmokeCases{"t01_cat", "i02_shapes_448x320"};
 
 std::string Base64(const std::string& bytes) {
   static constexpr char kAlphabet[] =
