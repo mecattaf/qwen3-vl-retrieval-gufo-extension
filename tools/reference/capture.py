@@ -379,7 +379,7 @@ def capture(args, mode, model_dir, built, proc):
     # re-initialised), so both modes load Qwen3VLForConditionalGeneration and use its .model, which is the
     # Qwen3VLModel the official embedding script wraps. The embedding checkpoint has no lm_head: that
     # unused head stays random and is dropped.
-    full, info = Qwen3VLForConditionalGeneration.from_pretrained(model_dir, torch_dtype=torch.float32,
+    full, info = Qwen3VLForConditionalGeneration.from_pretrained(model_dir, torch_dtype=getattr(torch, args.dtype),
                                                                  output_loading_info=True)
     bad = [k for k in info["missing_keys"] if k != "lm_head.weight"]
     if bad or info["unexpected_keys"] or (mode == "rerank" and "lm_head.weight" in info["missing_keys"]):
@@ -399,10 +399,10 @@ def capture(args, mode, model_dir, built, proc):
     except OSError:
         pass
     meta = {"model_id": args.model_id, "revision": args.revision or rev, "torch": torch.__version__,
-            "transformers": transformers.__version__, "dtype": "float32", "device": "cpu",
+            "transformers": transformers.__version__, "dtype": args.dtype, "device": "cpu",
             "mode": mode, "image_processor": type(proc.image_processor).__name__, "max_pixels": MAX_PIXELS[mode], "min_pixels": MIN_PIXELS, "max_length": MAX_LENGTH}
     os.makedirs(args.out, exist_ok=True)
-    tap_ids = set(TAP_CASES[mode])
+    tap_ids = set(args.tap_cases.split(",")) if args.tap_cases else set(TAP_CASES[mode])
     summaries, vecs, entries = {}, [], []
     with torch.inference_mode():
         for n, (tag, e, inputs) in enumerate(built):
@@ -498,6 +498,9 @@ def main():
     ap.add_argument("--threads", type=int, default=int(os.environ.get("OMP_NUM_THREADS", "24")))
     ap.add_argument("--only", help="comma separated case ids (debugging)")
     ap.add_argument("--dry", action="store_true", help="build inputs only, no weights")
+    ap.add_argument("--dtype", choices=["float32", "bfloat16"], default="float32",
+                    help="model dtype; the reference is float32, bfloat16 measures the official scripts' default")
+    ap.add_argument("--tap-cases", help="comma separated case ids that get tap dumps (default: the two fixed ones)")
     args = ap.parse_args()
     if not args.dry and not (args.model and args.out):
         ap.error("--model and --out are required without --dry")
