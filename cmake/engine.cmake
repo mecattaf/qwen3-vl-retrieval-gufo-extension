@@ -38,3 +38,10 @@ endif()
 # staged index files, Sequence checks. Labels qwen3_vl_retrieval;cpu;engine.
 _qwen3_vl_retrieval_cpu_test(qwen3_vl_retrieval_engine_tables_test
   tests/engine_tables_test.cpp engine_tables TAG engine)
+
+# GPU smoke (labels hip;gpu;gfx1151;engine_smoke; not run in the CPU round):
+# opens the engine on QWEN3_VL_EMBEDDING_MODEL, runs a text and an image
+# sequence, cancellation and invalid input, and dumps taps with --taps DIR.
+# It also proves that the HIP library links into an executable.
+_qwen3_vl_retrieval_gpu_test(qwen3_vl_retrieval_engine_smoke_hip_test
+  tests/engine_smoke_hip_test.cpp engine_smoke)

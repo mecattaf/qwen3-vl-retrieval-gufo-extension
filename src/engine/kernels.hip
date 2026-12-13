@@ -681,7 +681,7 @@ Runtime::StagedWeight Runtime::Stage(const engine::Weight& w) {
   if (count / rows > static_cast<std::size_t>(std::numeric_limits<int>::max()))
     throw std::runtime_error(
         "qwen3_vl_retrieval weight exceeds matrix dimensions");
-  StagedWeight target{.m = New(rows, static_cast<int>(count / rows))};
+  StagedWeight target{.m = New(rows, static_cast<int>(count / rows)), .raw = {}};
   if (!w.bf16)
     target.raw = Raw(w.bytes);
   return target;
