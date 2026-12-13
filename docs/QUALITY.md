@@ -91,28 +91,39 @@ engine error. Stored under `tests/fixtures/reference/{embedding,rerank}-q8round/
 
 ### Q8_0 results (0.2.0)
 
-Nothing below has run. The BF16 figures of 0.1.0 stand beside every row (they are the measured figures of
-`docs/EVIDENCE.md`; the Q8_0 step `golden-bf16` re-measures BF16 in the same job).
+Measured on gfx1151 on 2026-12-13 (kit output directories in `docs/EVIDENCE.md`). Every Q8_0 figure stands beside
+the BF16 figure of the same job (`golden-bf16`, same binary, same prompts) and the BF16 figure of 0.1.0.
 
-| Model / measure | Q8_0 (0.2.0) | BF16 (0.1.0, measured) |
-|---|---|---|
-| Embedding cosine, min over 24 | not run | 0.998624 (i07_stripes_1000x667) |
-| Embedding cosine, text min / images min | not run | 0.999786 / 0.998624 |
-| Embedding cosine, mean over 24 | not run | 0.999560 |
-| Embedding gate that decides | not run | G-emb as filed: passes |
-| Embedding Q8-rounded official code vs FP32 (diagnostic, CPU, no device) | min 0.999005, mean 0.999505 (text min 0.999542, images min 0.999220, mixed min 0.999005) | n/a (the official code in BF16: min 0.996975, mean 0.999398) |
-| Embedding resident weights | not run (estimate, assumed: about 9.8 GB) | 16,289,587,680 B |
-| Embedding peak GTT | not run | 15.50 GiB |
-| Embedding load / speed | not run (expected slower than BF16) | 275.0 s cold, 4.0 s page cache; 950.1 tokens/s (under CPU load) |
-| Reranker score difference, max / mean | not run | 0.011601 / 0.002409 |
-| Reranker order, pairs wrong | not run | 0 of 18 |
-| Reranker gate that decides | not run | G-rr: passes |
-| Reranker Q8-rounded official code vs FP32 (diagnostic, CPU, no device) | max 0.011729, mean 0.002820, order 0 of 18 wrong | n/a |
-| Reranker resident weights | not run (estimate, assumed: about 9.8 GB) | 16,289,587,680 B |
-| Reranker peak GTT | not run | 15.65 GiB |
-| Reranker load / speed | not run (expected slower than BF16) | 4.0 s page cache; 971.4 tokens/s (under CPU load) |
-| `gufo serve` with the option, both models | not run | passes (see above) |
-| `q8_ops_hip_test` on the device | not run | n/a |
+#### Embedding: decided, Q8_0 is offered but opt-in (G-emb-q8r only)
+
+Run `q3vl-q8-gpu-emb-20261213T082034Z` (head `9a443ff`; `ops` passed first: every Q8_0 `Dense`/`Project` case and
+the four trunk shapes at n = 1 to 1024 within 1e-05 relative, worst 5.4e-08).
+
+| 24 cases, cosine against the FP32 reference | Q8_0 (device) | BF16 (same job) | BF16 (0.1.0) | Q8_0-rounded official code, FP32 (CPU diagnostic) |
+|---|---|---|---|---|
+| text (12): min / mean | **0.999382** / 0.999561 | 0.999786 / 0.999864 | 0.999786 / 0.999864 | 0.999542 / 0.999690 |
+| inputs with images (12): min | **0.998066** (i01_grad_224x224) | 0.998624 | 0.998624 | 0.999005 |
+| image (8) / mixed (4): mean | 0.998600 / 0.998552 | 0.999206 / 0.999355 | 0.999206 / 0.999355 | |
+| all 24: min / mean | 0.998066 / **0.999073** | 0.998624 / 0.999560 | 0.998624 / 0.999560 | 0.999005 / 0.999505 |
+| token id / grid differences, errors | 0, 0 | 0, 0 | 0, 0 | |
+
+- **G-emb as filed: fails** on the mean (0.999073 < 0.9995); its text minimum (0.999382 >= 0.999) and image minimum
+  (0.998066 >= 0.998) pass.
+- **G-emb-q8r: passes** (text min 0.999382 >= 0.998, images min 0.998066 >= 0.997, mean 0.999073 >= 0.999).
+- **Decision** (default rule, no limit moved): `kEmbeddingQ8Offered=true`, `kEmbeddingQ8Default=false`. Without the
+  option `serve embedding` loads BF16 and answers as `qwen3-vl-embedding-8b`, as in 0.1.0; `--qwen3-vl-weights q8_0`
+  selects Q8_0 and answers as `qwen3-vl-embedding-8b-q8`.
+- **Cause of the gap, measured:** per case, the Q8_0 device loss (1 - cosine) equals the BF16 device loss plus the loss
+  of the Q8_0 rounding alone (the CPU diagnostic): the ratio of the two is 0.76 to 1.15 over the 24 cases, mean about
+  1.0. The two error sources (BF16 activations, Q8_0 weight rounding) add; the Q8_0 path adds no error of its own. The
+  rounding alone already leaves only 0.000005 of room under the filed mean.
+- **Serve** (`gufo serve embedding --qwen3-vl-weights q8_0`, same job): `/v1/models` lists
+  `qwen3-vl-embedding-8b-q8`; text 0.999556, image 0.998066, image+text 0.998348 against the reference, each the same
+  value as the golden test; `prompt_name`, `dimensions` 256 (0.999605) and a batch of two work. All pass G-emb-q8r.
+
+#### Reranker
+
+Pending (job `q3vl-q8-gpu-rr`).
 
 ## What is cpu-tested and its result
 
