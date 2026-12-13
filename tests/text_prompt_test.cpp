@@ -18,10 +18,10 @@ using qwen3_vl_retrieval::testing::Check;
 
 namespace {
 
-std::vector<text::Part> PartsOf(const json::Value& array) {
+std::vector<text::Part> PartsOf(const gufo::json::Value& array) {
   std::vector<text::Part> parts;
-  for (const json::Value& p : array.items()) {
-    if (const json::Value* image = p.find("image"); image != nullptr) {
+  for (const gufo::json::Value& p : array.items()) {
+    if (const gufo::json::Value* image = p.find("image"); image != nullptr) {
       parts.push_back(text::Part::Image(
           static_cast<std::uint32_t>(image->items()[0].as_double()),
           static_cast<std::uint32_t>(image->items()[1].as_double())));
@@ -33,7 +33,7 @@ std::vector<text::Part> PartsOf(const json::Value& array) {
 }
 
 void CompareSequence(const std::string& id, const text::BuildResult& got,
-                     const json::Value& c) {
+                     const gufo::json::Value& c) {
   const std::string status = c.find("status")->str();
   if (status == "too_long_vision_span") {
     Check(got.status == text::BuildStatus::kTooLong, id + ": expected too long");
@@ -82,11 +82,16 @@ int main() {
     if (!emb_tok || !rr_tok)
       return 1;
 
-    const json::Value emb = testing::LoadFixture("embedding_prompts.json");
+    const gufo::json::Value emb = testing::LoadFixture("embedding_prompts.json");
     std::size_t emb_count = 0;
-    for (const json::Value& c : emb.find("cases")->items()) {
+    for (const gufo::json::Value& c : emb.find("cases")->items()) {
+      // The *_special_text_literal cases are the one place where HF differs on
+      // purpose: it turns control-token spellings in user text into control
+      // tokens, this front end keeps them text (checked below).
+      if (c.find("id")->str() == "special_text_literal")
+        continue;
       const std::string id = "embedding/" + c.find("id")->str();
-      const json::Value* instruction = c.find("instruction");
+      const gufo::json::Value* instruction = c.find("instruction");
       const std::string instr = instruction != nullptr && instruction->is_string()
                                     ? instruction->str() : std::string();
       const auto parts = PartsOf(*c.find("parts"));
@@ -105,13 +110,15 @@ int main() {
       ++emb_count;
     }
 
-    const json::Value rr = testing::LoadFixture("rerank_prompts.json");
+    const gufo::json::Value rr = testing::LoadFixture("rerank_prompts.json");
     Check(rr_tok->all_special_ids() == testing::Ids(*rr.find("special_ids")),
           "rerank special ids equal the reference's");
     std::size_t rr_count = 0;
-    for (const json::Value& c : rr.find("cases")->items()) {
+    for (const gufo::json::Value& c : rr.find("cases")->items()) {
+      if (c.find("id")->str() == "special_text_literal")
+        continue;
       const std::string id = "rerank/" + c.find("id")->str();
-      const json::Value* instruction = c.find("instruction");
+      const gufo::json::Value* instruction = c.find("instruction");
       std::optional<std::string> instr;
       if (instruction != nullptr && instruction->is_string())
         instr = instruction->str();
@@ -135,7 +142,7 @@ int main() {
 
     // Control spellings in user text are plain text (HF would parse them as
     // control tokens; here they stay text, so a client cannot inject framing).
-    const json::Value literal = testing::LoadFixture("literal_special.json");
+    const gufo::json::Value literal = testing::LoadFixture("literal_special.json");
     {
       const auto ids = testing::Ids(*literal.find("emb_text_ids_split"));
       const auto got = text::BuildEmbeddingSequence(
@@ -172,11 +179,11 @@ int main() {
       text::BuildOptions tiny;
       tiny.max_tokens = 30;
       const auto r = text::BuildEmbeddingSequence(
-          *emb_tok, "", std::vector<text::Part>{text::Part::Text("a fairly long sentence about nothing in particular at all")}, tiny);
+          *emb_tok, "", std::vector<text::Part>{text::Part::Text("a fairly long sentence about nothing in particular at all, going on and on and on for quite a while longer than before")}, tiny);
       Check(r.status == text::BuildStatus::kTooLong, "max_tokens honoured");
       tiny.truncate = true;
       const auto t = text::BuildEmbeddingSequence(
-          *emb_tok, "", std::vector<text::Part>{text::Part::Text("a fairly long sentence about nothing in particular at all")}, tiny);
+          *emb_tok, "", std::vector<text::Part>{text::Part::Text("a fairly long sentence about nothing in particular at all, going on and on and on for quite a while longer than before")}, tiny);
       Check(t.status == text::BuildStatus::kOk && t.sequence.ids.size() == 30 &&
                 t.sequence.ids.back() == 151643, "truncate to max_tokens keeps the closing token");
     }
@@ -185,7 +192,7 @@ int main() {
       std::vector<std::array<std::int32_t, 3>> out;
       std::string error;
       const std::vector<std::uint32_t> ids = {1, 151655, 151655, 2};
-      const std::vector<std::array<std::uint32_t, 2>> grids = {{2, 4}};
+      const std::vector<std::array<std::uint32_t, 2>> grids = {{4, 4}};
       Check(!text::ComputePositions(ids, 151655, grids, &out, &error), "run shorter than grid");
     }
   } catch (const std::exception& e) {

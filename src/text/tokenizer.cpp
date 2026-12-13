@@ -56,6 +56,48 @@ std::unique_ptr<Tokenizer> Tokenizer::Load(const std::string& model_dir,
 std::unique_ptr<Tokenizer> Tokenizer::FromJson(std::string_view tokenizer_json,
                                                std::string_view tokenizer_config,
                                                std::string* error) {
+  // The embedding checkpoint's post-processor is [ByteLevel, TemplateProcessing
+  // "$A <|endoftext|>"]; the family tokenizer accepts a plain ByteLevel one
+  // only. The closing token is the prompt builder's business (it is part of
+  // the pooled position), so the template is removed here and recorded.
+  std::string patched;
+  bool appends_endoftext = false;
+  try {
+    gufo::json::Value root = gufo::json::parse(std::string(tokenizer_json));
+    const gufo::json::Value* post = root.find("post_processor");
+    if (post != nullptr && post->is_object() &&
+        post->find("type") != nullptr && post->find("type")->str() == "Sequence") {
+      const gufo::json::Value* list = post->find("processors");
+      const gufo::json::Value* first =
+          list != nullptr && list->is_array() && !list->items().empty()
+              ? &list->items().front() : nullptr;
+      const gufo::json::Value* last =
+          first != nullptr ? &list->items().back() : nullptr;
+      const gufo::json::Value* single =
+          last != nullptr ? last->find("single") : nullptr;
+      const bool template_closes_with_eos =
+          last != nullptr && last->find("type") != nullptr &&
+          last->find("type")->str() == "TemplateProcessing" &&
+          single != nullptr && single->is_array() && single->items().size() == 2 &&
+          single->items()[1].find("SpecialToken") != nullptr &&
+          single->items()[1].find("SpecialToken")->find("id") != nullptr &&
+          single->items()[1].find("SpecialToken")->find("id")->str() ==
+              std::string(gt::kEndOfText) &&
+          list->items().size() == 2;
+      if (!template_closes_with_eos) {
+        Fail(error, "tokenizer.json: unsupported post-processor sequence");
+        return nullptr;
+      }
+      const gufo::json::Value byte_level = *first;
+      root["post_processor"] = byte_level;
+      appends_endoftext = true;
+      patched = root.dump();
+      tokenizer_json = patched;
+    }
+  } catch (const std::exception& e) {
+    Fail(error, std::string("tokenizer.json: ") + e.what());
+    return nullptr;
+  }
   std::string message;
   auto family = gt::QwenTokenizer::CreateFromTokenizerJson(
       tokenizer_json, kVocabSize, &message);
@@ -64,6 +106,7 @@ std::unique_ptr<Tokenizer> Tokenizer::FromJson(std::string_view tokenizer_json,
     return nullptr;
   }
   std::unique_ptr<Tokenizer> self(new Tokenizer());
+  self->appends_endoftext_ = appends_endoftext;
 
   const auto find = [&](std::string_view name, std::uint32_t* id) {
     const auto found = family->FindSpecialToken(name);
@@ -85,17 +128,17 @@ std::unique_ptr<Tokenizer> Tokenizer::FromJson(std::string_view tokenizer_json,
 
   // all_special_ids: additional special tokens, eos and pad of the config.
   try {
-    const json::Value config_json = json::parse(std::string(tokenizer_config));
+    const gufo::json::Value config_json = gufo::json::parse(std::string(tokenizer_config));
     std::vector<std::string> names;
-    if (const json::Value* extra = config_json.find("additional_special_tokens");
+    if (const gufo::json::Value* extra = config_json.find("additional_special_tokens");
         extra != nullptr && extra->is_array()) {
-      for (const json::Value& v : extra->items()) {
+      for (const gufo::json::Value& v : extra->items()) {
         if (v.is_string())
           names.push_back(v.str());
       }
     }
     for (const char* key : {"eos_token", "pad_token", "bos_token", "unk_token"}) {
-      const json::Value* v = config_json.find(key);
+      const gufo::json::Value* v = config_json.find(key);
       if (v != nullptr && v->is_string())
         names.push_back(v->str());
     }

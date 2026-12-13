@@ -55,6 +55,13 @@ class Tokenizer {
     return all_special_ids_;
   }
 
+  /// True when the checkpoint's tokenizer.json post-processor closes every
+  /// sequence with `<|endoftext|>` (the embedding checkpoint does, the
+  /// reranker does not). The prompt builders write that token themselves.
+  [[nodiscard]] bool appends_endoftext() const noexcept {
+    return appends_endoftext_;
+  }
+
   [[nodiscard]] bool IsSpecialId(std::uint32_t id) const;
 
   /// Vocabulary size the tokenizer table is padded to (config.json).
@@ -65,6 +72,7 @@ class Tokenizer {
   struct Impl;
   std::unique_ptr<Impl> impl_;
   SpecialIds special_;
+  bool appends_endoftext_{false};
   std::vector<std::uint32_t> all_special_ids_;
 };
 

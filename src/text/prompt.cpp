@@ -314,7 +314,8 @@ BuildResult BuildEmbeddingSequence(const Tokenizer& tokenizer,
   b.Text("\n");
   b.Control(s.im_start);
   b.Text("assistant\n");
-  b.Control(s.endoftext);  // the post-processor's closing token, pooled
+  if (tokenizer.appends_endoftext())
+    b.Control(s.endoftext);  // the post-processor's closing token, pooled
   const auto grids = b.grids();
   std::vector<std::uint32_t> ids = b.Finish();
 
@@ -327,7 +328,8 @@ BuildResult BuildEmbeddingSequence(const Tokenizer& tokenizer,
       return result;
     }
     // Hugging Face truncation=True: the head, with the closing token kept.
-    const std::size_t head = options.max_tokens - 1;
+    const std::size_t closing = tokenizer.appends_endoftext() ? 1 : 0;
+    const std::size_t head = options.max_tokens - closing;
     const std::size_t total_pads = static_cast<std::size_t>(
         std::count(ids.begin(), ids.end(), s.image_pad));
     const std::size_t kept_pads = static_cast<std::size_t>(
@@ -338,7 +340,7 @@ BuildResult BuildEmbeddingSequence(const Tokenizer& tokenizer,
                              "; the cut would remove part of an image");
       return result;
     }
-    ids.erase(ids.begin() + head, ids.end() - 1);
+    ids.erase(ids.begin() + head, ids.end() - closing);
     result.truncated = true;
   }
   return Finalize(tokenizer, std::move(ids), grids, std::move(result));

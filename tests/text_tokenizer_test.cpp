@@ -20,7 +20,7 @@ int main() {
     return 77;
   }
   try {
-    const json::Value fixture = testing::LoadFixture("tokenizer_strings.json");
+    const gufo::json::Value fixture = testing::LoadFixture("tokenizer_strings.json");
     for (const std::string& dir : {emb_dir, rr_dir}) {
       auto tokenizer = testing::LoadTokenizer(dir);
       if (!Check(tokenizer != nullptr, "load " + dir))
@@ -28,7 +28,7 @@ int main() {
       // Plain strings: ids equal Hugging Face with split_special_tokens=True
       // (control-token spellings stay text).
       std::size_t n = 0;
-      for (const json::Value& c : fixture.find("strings")->items()) {
+      for (const gufo::json::Value& c : fixture.find("strings")->items()) {
         const std::string text = c.find("text")->str();
         const auto expected = testing::Ids(*c.find("ids"));
         const auto got = tokenizer->Encode(text);
@@ -40,7 +40,7 @@ int main() {
       }
       // Control tokens are single ids.
       const text::SpecialIds& s = tokenizer->special();
-      const json::Value& special = *fixture.find("special");
+      const gufo::json::Value& special = *fixture.find("special");
       Check(s.im_start == special.find("<|im_start|>")->as_double(), "im_start");
       Check(s.im_end == special.find("<|im_end|>")->as_double(), "im_end");
       Check(s.vision_start == 151652 && special.find("<|vision_start|>")->as_double() == 151652, "vision_start");

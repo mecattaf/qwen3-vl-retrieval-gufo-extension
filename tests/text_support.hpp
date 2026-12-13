@@ -36,14 +36,14 @@ inline std::string ReadFile(const std::string& path) {
   return ss.str();
 }
 
-inline json::Value LoadFixture(const std::string& name) {
-  return json::parse(ReadFile(std::string(QWEN3_VL_RETRIEVAL_FIXTURE_DIR) +
+inline gufo::json::Value LoadFixture(const std::string& name) {
+  return gufo::json::parse(ReadFile(std::string(QWEN3_VL_RETRIEVAL_FIXTURE_DIR) +
                               "/text/" + name));
 }
 
-inline std::vector<std::uint32_t> Ids(const json::Value& array) {
+inline std::vector<std::uint32_t> Ids(const gufo::json::Value& array) {
   std::vector<std::uint32_t> out;
-  for (const json::Value& v : array.items())
+  for (const gufo::json::Value& v : array.items())
     out.push_back(static_cast<std::uint32_t>(v.as_double()));
   return out;
 }
