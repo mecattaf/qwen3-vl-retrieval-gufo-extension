@@ -57,7 +57,7 @@ tokenizer files available (10 of 10 pass). Without them the two text tests skip 
 | `embedding_runner` | part handling, limits, status mapping, instruction and image-budget rules, L2 normalisation, with a stub in place of the engine | pass |
 | `reference` | G-tok and G-pix for the 24 embedding cases and 16 rerank pairs: 64 case checks, 0 failures; all 8 tier B patch hashes equal Pillow's as well | pass |
 
-On the `rerank` branch also `rerank_head` (hand-computed score, wrong or missing head configuration rejected, the
+On this branch also `rerank_head` (hand-computed score, wrong or missing head configuration rejected, the
 real checkpoint's two `lm_head` rows) and `rerank_runner` (order, instruction choice, truncation, status mapping;
 all 16 reference pairs through the runner have the reference's ids, grids and token counts), 12 of 12 with the
 reference test.

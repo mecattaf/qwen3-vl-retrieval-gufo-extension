@@ -1,10 +1,10 @@
-# Status of qwen3_vl_retrieval 0.1.0 (branch `main`)
+# Status of qwen3_vl_retrieval 0.1.0 (branch `rerank`: `main` plus the reranker)
 
 Labels: **written** (code exists), **compiled** (built with the Gufo v0.41.0 SDK, API 0.3.76, gfx1151),
 **cpu-tested** (a CPU test passes; no GPU involved), **measured** (run on the device, with numbers),
 **not run**. Nothing on this page has run on the GPU yet.
 
-## What `main` holds
+## What this branch holds
 
 Per component. `yes` means done and observed; `no` means not done; `n/a` does not apply. "Reference" is the FP32
 reference captured with the official model code on the CPU. Nothing has run on the GPU or the NPU.
@@ -23,7 +23,10 @@ reference captured with the official model code on the CPU. Nothing has run on t
 | Engine smoke test | `tests/engine_smoke_hip_test.cpp` | yes | yes | no (device test) | n/a |
 | Embedding golden test (gate G-emb) | `tests/embedding_golden_hip_test.cpp` | yes | yes | no (device test) | uses the captured files |
 | Kit payloads and tools | `tools/kit/**` | yes | n/a (syntax-checked) | the serve check ran against a stub server returning the reference vectors, the tap comparison on synthetic taps | n/a |
-| Reranker provider | branch `rerank` | yes (on `rerank`) | yes (on `rerank`) | yes on `rerank` (`rerank_head`, `rerank_runner`) | yes |
+| Reranker yes/no head | `src/rerank/head.*` | yes | yes | yes (`rerank_head`: hand-computed score, wrong or missing configuration rejected, the real checkpoint's two `lm_head` rows) | n/a |
+| Reranker runner | `src/rerank/runner.*` | yes | yes | yes, with a stub engine (`rerank_runner`; all 16 reference pairs have the reference's ids, grids and token counts) | uses the 16 captured pairs |
+| Reranker provider, `--qwen3-vl-max-image-tokens` for `serve rerank` | `src/rerank/provider.*`, `cmake/rerank.cmake` | yes | yes (HIP library, SDK install route) | no (needs the device) | n/a |
+| Reranker golden test (gate G-rr) and serve payloads | `tests/rerank_golden_hip_test.cpp`, `tools/kit/q3vl-gpu-rr-*.sh`, `tools/kit/q3vl_rerank_check.py` | yes | yes (payloads syntax-checked; the check script ran against a stub server) | no (device test) | uses the captured files |
 
 Not measured on the device: loading, any cosine, speed, memory, serving. See `docs/QUALITY.md`.
 
@@ -55,7 +58,7 @@ Not measured on the device: loading, any cosine, speed, memory, serving. See `do
   out-of-memory is a 500 that leaves the service usable; a HIP failure is `device_lost` (sticky).
 - One forward at a time per process; requests queue (the wait is reported as `queue_ms`).
 
-## CPU tests on `main`
+## CPU tests
 
 `ctest -L cpu -LE 'gpu|hip|npu' -R '^qwen3_vl_retrieval\.'`: `config`, `probe`, `weights`, `engine_tables`,
 `text_tokenizer`, `text_prompt`, `resize`, `patch`, `embedding_runner`, `reference`. The text tests and the runner part of

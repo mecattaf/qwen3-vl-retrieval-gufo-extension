@@ -9,8 +9,9 @@ inputs, one forward pass per input, no CPU provider.
 | [Qwen3-VL-Embedding-8B](https://huggingface.co/Qwen/Qwen3-VL-Embedding-8B) | `qwen3-vl-embedding-8b` | `gufo serve embedding` | `POST /v1/embeddings` | 4096-wide, L2-normalised vector: the last token's hidden state after the final norm |
 | [Qwen3-VL-Reranker-8B](https://huggingface.co/Qwen/Qwen3-VL-Reranker-8B) | `qwen3-vl-reranker-8b` | `gufo serve rerank` | `POST /v1/rerank` | one relevance score in (0, 1) per document: sigmoid of the yes/no logit difference |
 
-This branch (`main`) carries the embedding provider. The reranker is on the `rerank` branch and joins `main`
-once it has been measured on the device (see `docs/STATUS.md`).
+This branch (`rerank`) is `main` plus the reranker provider (`docs/RERANK.md`). `main` carries the embedding
+provider alone and is fileable without the reranker; the reranker joins it once it has been measured on the
+device (see `docs/STATUS.md` and `docs/RECIPES.md`).
 
 **Status: nothing has run on the GPU yet.** The code is written and compiled for gfx1151; the host side (prompt
 building, tokenizer, image preprocessing) is tested on the CPU against an FP32 reference captured with the official
@@ -62,7 +63,8 @@ curl -s http://127.0.0.1:8000/v1/embeddings -H 'Content-Type: application/json' 
 ```
 
 Options (`--qwen3-vl-instruction`, `--qwen3-vl-max-image-tokens`) and the request fields that work are in
-`docs/qwen3-vl-retrieval.md`. The reranker, on the `rerank` branch:
+`docs/qwen3-vl-retrieval.md`. The reranker (`gufo model install qwen3-vl-reranker-8b` fetches its weights, about
+17.5 GB):
 
 ```
 gufo serve rerank --model <Qwen3-VL-Reranker-8B directory> --served-model-name qwen3-vl-reranker-8b --host 127.0.0.1 --port 8000

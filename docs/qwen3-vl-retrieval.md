@@ -1,8 +1,7 @@
 # Qwen3-VL retrieval: user guide
 
-`qwen3_vl_retrieval` serves Qwen3-VL-Embedding-8B (`gufo serve embedding`, `POST /v1/embeddings`) and, on the
-`rerank` branch and in the release that follows its measurement, Qwen3-VL-Reranker-8B (`gufo serve rerank`,
-`POST /v1/rerank`). Both run the same Qwen3-VL-8B forward on the GPU (HIP, gfx1151) from the official BF16
+`qwen3_vl_retrieval` serves Qwen3-VL-Embedding-8B (`gufo serve embedding`, `POST /v1/embeddings`) and
+Qwen3-VL-Reranker-8B (`gufo serve rerank`, `POST /v1/rerank`). Both run the same Qwen3-VL-8B forward on the GPU (HIP, gfx1151) from the official BF16
 safetensors. There is no CPU provider and no CPU model id. Status of each part: `STATUS.md`; gates and results:
 `QUALITY.md`. Nothing has run on a device yet.
 
@@ -10,7 +9,7 @@ safetensors. There is no CPU provider and no CPU model id. Status of each part: 
 
 ```
 gufo extension install https://github.com/mecattaf/qwen3-vl-retrieval-gufo-extension
-gufo model install qwen3-vl-embedding-8b
+gufo model install qwen3-vl-embedding-8b      # and qwen3-vl-reranker-8b for the reranker
 gufo serve embedding --model <Qwen3-VL-Embedding-8B directory> --served-model-name qwen3-vl-embedding-8b
 ```
 
@@ -62,7 +61,7 @@ temporal frames) in 2x2 merge-block order. The mRoPE positions of text are (p, p
 | `--qwen3-vl-instruction TEXT` | `serve embedding` | the system instruction of every prompt for this server process; default `Represent the user's input.` (the checkpoint's own). A given instruction is stripped and gets a `.` appended if its last character is not punctuation, as the model's script does. Blank is refused |
 | `--qwen3-vl-max-image-tokens N` | `serve embedding`, `serve rerank` | lowers the bound on the merged vision tokens of one image: 4 to 1800 for the embedding, 4 to 1280 for the reranker; a value above the checkpoint's bound is refused, not clamped |
 
-## Reranker endpoint (branch `rerank`)
+## Reranker endpoint
 
 `POST /v1/rerank` with `model`, `query`, `documents` and an optional `instruction`; the query and each document
 are strings or `{"content": [parts]}` as above. One forward per document. The prompt is the checkpoint script's:
