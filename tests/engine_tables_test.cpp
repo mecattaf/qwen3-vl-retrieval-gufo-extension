@@ -233,11 +233,16 @@ void TestTensorMap() {
                                   std::to_string(specs.size()));
   EXPECT(parameters == 8144793840ULL,
          "parameter count " + std::to_string(parameters));
-  for (const auto& [file, total] :
-       {std::pair{std::string("engine/embedding.model.safetensors.index.json"),
-                  8144793840ULL},
-        {std::string("engine/reranker.model.safetensors.index.json"),
-         8767123696ULL}}) {
+  struct Checkpoint {
+    std::string file;
+    std::uint64_t total;
+    bool reranker;
+  };
+  for (const auto& [file, total, reranker] :
+       {Checkpoint{"qwen3-vl/emb/model.safetensors.index.json", 8144793840ULL,
+                   false},
+        Checkpoint{"qwen3-vl/rr/model.safetensors.index.json", 8767123696ULL,
+                   true}}) {
     const auto text = ReadFile(Fixture(file));
     EXPECT(!text.empty(), "cannot read fixture " + file);
     if (text.empty())
@@ -248,11 +253,12 @@ void TestTensorMap() {
     if (!map || !map->is_object())
       continue;
     std::set<std::string> listed;
+    bool head_listed = false;
     for (const auto& [name, shard] : map->members()) {
       (void)shard;
       if (name == "lm_head.weight") {
-        EXPECT(file.find("reranker") != std::string::npos,
-               "lm_head.weight in the embedding checkpoint");
+        head_listed = true;
+        EXPECT(reranker, "lm_head.weight in the embedding checkpoint");
         EXPECT(!IsEngineTensor(name), "lm_head.weight must not be uploaded");
         continue;
       }
@@ -260,6 +266,7 @@ void TestTensorMap() {
       EXPECT(names.contains(name), file + ": tensor not in the engine map: " +
                                        name);
     }
+    EXPECT(head_listed == reranker, file + ": lm_head.weight presence");
     for (const auto& name : names)
       EXPECT(listed.contains(name), file + ": engine tensor missing: " + name);
     // total_parameters counts lm_head (151936 x 4096) for the reranker.
@@ -268,8 +275,7 @@ void TestTensorMap() {
         metadata ? metadata->member_double("total_parameters", -1) : -1;
     EXPECT(declared == static_cast<double>(total),
            file + ": total_parameters " + std::to_string(declared));
-    const std::uint64_t head =
-        file.find("reranker") != std::string::npos ? 151936ULL * 4096 : 0;
+    const std::uint64_t head = reranker ? 151936ULL * 4096 : 0;
     EXPECT(parameters + head == total,
            file + ": engine parameters do not add up");
   }

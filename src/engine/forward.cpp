@@ -81,6 +81,7 @@ VisionFeatures EncodeVision(Runtime& rt, const VisionInput& image,
   auto x = rt.Linear(
       rt.Upload(image.patches, tokens, static_cast<int>(kPatchFloats)),
       prefix + "patch_embed.proj");
+  taps.Add(rt, "vision.patch_embed", x);
   x = rt.VisionPosition(x, height, width);
   taps.Add(rt, "vision.embedding", x);
   const auto rope = rt.UploadFloat(VisionRopeTable(height, width), tokens, 72);
@@ -169,9 +170,14 @@ Matrix EncodeText(Runtime& rt, const Sequence& sequence,
     x = rt.Add(x, rt.Linear(rt.SwiGlu(rt.Linear(norm2, p + ".mlp.gate_proj"),
                                       rt.Linear(norm2, p + ".mlp.up_proj")),
                             p + ".mlp.down_proj"));
-    if (layer < 3 && !visuals.empty())
-      x = rt.ReplaceRows(x, deep[layer], image_positions, true);
+    // Tap names follow the reference: text.block.N is the decoder layer's
+    // output, the DeepStack add (layers 0-2, image rows) comes after it.
     Observe(rt, taps, "text.block." + std::to_string(layer), x);
+    if (layer < 3 && !visuals.empty()) {
+      x = rt.ReplaceRows(x, deep[layer], image_positions, true);
+      Observe(rt, taps,
+              "text.block." + std::to_string(layer) + ".post_deepstack", x);
+    }
   }
   return x;
 }

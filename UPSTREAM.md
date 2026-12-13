@@ -20,3 +20,25 @@ structure are adapted from the files below (file at revision); licences are in
 Specifications followed, not copied: the `scripts/qwen3_vl_embedding.py` and
 `scripts/qwen3_vl_reranker.py` of the two Hugging Face repositories at the
 revisions pinned in `extension.json` (Apache-2.0).
+
+## Engine files (`src/engine/`)
+
+Ported from gufo-org/gufo v0.41.0 at `06aea4c2a05a199eb053e10a14ec6ee4b858673f`
+(MIT), `src/models/qwen_image_21/`. Line ranges, what was kept and what was
+removed are in `docs/ENGINE.md`.
+
+| Engine file | Donor file at `06aea4c2` |
+| --- | --- |
+| `src/engine/bf16.hpp` | `hip/bf16.hpp` |
+| `src/engine/blas.hpp`, `src/engine/blas.cpp` | `hip/blas.hpp`, `hip/blas.cpp` |
+| `src/engine/memory.hpp`, `src/engine/memory.cpp` | `hip/memory.hpp`, `hip/memory.cpp` (Linux part) |
+| `src/engine/attention.hip` | `hip/attention.hip` (contiguous variant) |
+| `src/engine/dense.hip` | `hip/dense.hip` (packed projection) |
+| `src/engine/kernels.hip`, `src/engine/runtime.hpp` | `hip/kernels.hip`, `hip/runtime.hpp` (text encoder and vision operators) |
+| `src/engine/weights.hpp`, `src/engine/weights.cpp` | `weights.hpp`, `weights.cpp` lines 19-53, 104-115, 137-173, 242-262, 266-353 |
+| `src/engine/forward.hpp`, `src/engine/forward.cpp` | `hip/pipeline.cpp` lines 72-154 and 231-285 |
+| `src/engine/tables.hpp`, `src/engine/tables.cpp` | `hip/pipeline.cpp` lines 93-94, 112-119, 246-254 (plus new code) |
+| `src/engine/engine.cpp` | `hip/pipeline.cpp` lines 880-1083 (error handling; new class) |
+| `src/engine/engine.hpp` | new; the observer follows `model.hpp` `Observer` |
+| `cmake/engine.cmake` | compile options of `extension.cmake` (`-O3`, `-ffp-contract=off`, the `attention.hip` scheduler flag) |
+

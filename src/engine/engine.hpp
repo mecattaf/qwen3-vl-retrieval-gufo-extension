@@ -50,13 +50,18 @@ struct EncodeOutput {
 
 /// Development observer. Values are FP32 views of the BF16 tensors at the
 /// named boundary, row-major `rows x cols`. Names:
+///   vision.patch_embed  patch embedding, before the position embedding
 ///   vision.embedding    patch embedding plus interpolated position embedding
 ///   vision.block.N      output of vision block N (0..26)
 ///   vision.deep.K       DeepStack merger K (0..2, after blocks 8, 16, 24)
 ///   vision.output       final merger (the rows written into the text)
 ///   text.embedding      token embeddings with the vision rows in place
-///   text.block.N        output of text layer N (0..35), DeepStack included
-///   text.final          the last row after the final RMSNorm (FP32, 1 x 4096)
+///   text.block.N        output of text layer N (0..35), before the DeepStack
+///                       add of layers 0..2
+///   text.block.N.post_deepstack  layers 0..2 after the DeepStack add (only
+///                       with images)
+///   text.final          the last row after the final RMSNorm (FP32, 1 x 4096;
+///                       the reference tap holds every row)
 /// Vision tensors are reported once per request with the rows of all images
 /// concatenated in prompt order (as one batched vision forward lays them
 /// out); they are absent for a text-only sequence. `include` filters names

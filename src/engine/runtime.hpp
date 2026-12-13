@@ -120,6 +120,9 @@ public:
   /// Upper bound of freed blocks kept for reuse.
   void SetCacheLimit(std::size_t bytes);
   std::size_t WeightBytes() const { return weight_bytes_; }
+  /// How the weights reached the device: "streamed" (bounded file reads),
+  /// or "mapped" with the reason streaming was not used.
+  const std::string& UploadNote() const { return upload_note_; }
   hipStream_t stream() const { return stream_; }
 
 private:
@@ -133,6 +136,7 @@ private:
   std::vector<std::string_view> prefetched_groups_;
   Matrix packed_source_, packed_input_;
   std::size_t weight_bytes_{0};
+  std::string upload_note_{"streamed"};
   // Pinned buffers for weight uploads; see Runtime::UploadMapped.
   std::array<void*, 2> staging_{};
   std::array<hipEvent_t, 2> staging_done_{};

@@ -185,7 +185,8 @@ std::string Engine::MemoryReport() const {
   return engine::QueryDeviceMemory().Describe() +
          " weights_mib=" + std::to_string(impl_->runtime->WeightBytes() >> 20) +
          " pool_cached_mib=" +
-         std::to_string(impl_->runtime->CachedBytes() >> 20);
+         std::to_string(impl_->runtime->CachedBytes() >> 20) +
+         " upload=" + impl_->runtime->UploadNote();
 }
 
 }  // namespace qwen3_vl_retrieval

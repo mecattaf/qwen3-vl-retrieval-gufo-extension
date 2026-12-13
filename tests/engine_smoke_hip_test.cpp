@@ -9,8 +9,9 @@
 //
 // The model directory comes from --model or QWEN3_VL_EMBEDDING_MODEL (the
 // reranker's directory works too: the engine skips lm_head). Exit 77 without
-// one. Taps are written as DIR/<case>.<name>.f32 (little-endian float32,
-// row-major) with DIR/<case>.<name>.shape ("rows cols").
+// one. Taps are written as DIR/<case>/<name>.f32 (little-endian float32,
+// row-major, the reference tool's layout) with DIR/<case>/<name>.shape
+// ("rows cols").
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -111,7 +112,8 @@ Taps DumpTaps(const std::filesystem::path& dir, const std::string& label,
   taps.write = [dir, label](std::string_view name,
                             std::span<const float> values, int rows,
                             int cols) {
-    const auto base = dir / (label + "." + std::string(name));
+    std::filesystem::create_directories(dir / label);
+    const auto base = dir / label / std::string(name);
     std::ofstream data(base.string() + ".f32", std::ios::binary);
     data.write(reinterpret_cast<const char*>(values.data()),
                static_cast<std::streamsize>(values.size() * sizeof(float)));

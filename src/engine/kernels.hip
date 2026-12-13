@@ -659,9 +659,22 @@ Matrix Runtime::Weight(std::string_view name) {
 void Runtime::UploadAll(std::string_view prefix) {
   if (std::ranges::find(prefetched_groups_, prefix) != prefetched_groups_.end())
     return;
-  // Without a readable file, fault the component in parallel instead of
-  // serial faults during each HIP upload, then copy through the mapping.
-  if (!UploadGroup(prefix)) {
+  // Stream from the files; if they cannot be streamed (or a read fails, e.g.
+  // on a network file system), fault the rest of the component in parallel
+  // instead of serial faults during each HIP upload, then copy it through
+  // the mapping. Tensors already resident stay.
+  bool streamed = false;
+  try {
+    streamed = UploadGroup(prefix);
+    if (!streamed)
+      upload_note_ = "mapped (streaming unavailable)";
+  } catch (const DeviceOutOfMemory&) {
+    throw;
+  } catch (const std::exception& e) {
+    Synchronize();
+    upload_note_ = std::string("mapped after a streaming failure: ") + e.what();
+  }
+  if (!streamed) {
     weights_.Prefetch(prefix);
     for (const auto& [name, w] : weights_.Group(prefix)) {
       if (device_weights_.contains(name))
