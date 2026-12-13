@@ -37,9 +37,13 @@ class VisionTaps {
 public:
   explicit VisionTaps(const Taps* taps) : taps_(taps) {}
   void Add(Runtime& rt, std::string_view name, const Matrix& matrix);
+  /// `matrix` in FP32 storage (Runtime::ToFloat).
+  void AddFloat(Runtime& rt, std::string_view name, const Matrix& matrix);
   void Flush();
 
 private:
+  void Append(std::string_view name, const std::vector<float>& values, int rows,
+              int cols);
   struct Entry {
     std::vector<float> values;
     int rows{0};

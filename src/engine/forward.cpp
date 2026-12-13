@@ -32,11 +32,16 @@ void Observe(Runtime& rt, const Taps* taps, std::string_view name,
   }
 }
 
+// `x` is the vision residual stream in FP32 storage (see Runtime::ToFloat):
+// x.cols counts two slots per float. The merger's LayerNorm reads the floats
+// and writes BF16; the rest of the merger is unchanged.
 Matrix VisionMerge(Runtime& rt, const Matrix& x, const std::string& name,
                    bool postshuffle) {
-  auto norm = rt.Normalize(postshuffle ? x.Reshape(x.rows / 4, x.cols * 4) : x,
-                           Norm::kLayer, name + ".norm");
-  auto flat = norm.Reshape(x.rows / 4, x.cols * 4);
+  const int cols = x.cols / 2;
+  auto norm = rt.NormalizeFloat(
+      postshuffle ? x.Reshape(x.rows / 4, x.cols * 4) : x, Norm::kLayer,
+      name + ".norm");
+  auto flat = norm.Reshape(x.rows / 4, cols * 4);
   return rt.Linear(
       rt.Activate(rt.Linear(flat, name + ".linear_fc1"), Activation::kGelu),
       name + ".linear_fc2");
@@ -47,17 +52,28 @@ Matrix VisionMerge(Runtime& rt, const Matrix& x, const std::string& name,
 void VisionTaps::Add(Runtime& rt, std::string_view name, const Matrix& matrix) {
   if (!taps_ || !taps_->Wants(name))
     return;
-  const auto values = rt.Download(matrix);
+  Append(name, rt.Download(matrix), matrix.rows, matrix.cols);
+}
+
+void VisionTaps::AddFloat(Runtime& rt, std::string_view name,
+                          const Matrix& matrix) {
+  if (!taps_ || !taps_->Wants(name))
+    return;
+  Append(name, rt.DownloadFloat(matrix), matrix.rows, matrix.cols / 2);
+}
+
+void VisionTaps::Append(std::string_view name, const std::vector<float>& values,
+                        int rows, int cols) {
   auto it = entries_.find(name);
   if (it == entries_.end()) {
     order_.emplace_back(name);
-    it = entries_.emplace(std::string(name), Entry{{}, 0, matrix.cols}).first;
+    it = entries_.emplace(std::string(name), Entry{{}, 0, cols}).first;
   }
   auto& entry = it->second;
-  if (entry.cols != matrix.cols)
+  if (entry.cols != cols)
     throw std::logic_error("vision tap width changed between images");
   entry.values.insert(entry.values.end(), values.begin(), values.end());
-  entry.rows += matrix.rows;
+  entry.rows += rows;
 }
 
 void VisionTaps::Flush() {
@@ -85,26 +101,34 @@ VisionFeatures EncodeVision(Runtime& rt, const VisionInput& image,
   x = rt.VisionPosition(x, height, width);
   taps.Add(rt, "vision.embedding", x);
   const auto rope = rt.UploadFloat(VisionRopeTable(height, width), tokens, 72);
+  // The residual stream of the 27 blocks stays in FP32 (the block internals
+  // are BF16 as in the donor). The last blocks carry activations above 1e4 in
+  // a few channels; rounding the stream to BF16 after every add cost the
+  // merged image features most of their agreement with the FP32 reference
+  // (docs/QUALITY.md, "Vision residual stream").
+  x = rt.ToFloat(x);
   VisionFeatures output;
   for (int layer = 0; layer < kVisionLayers; ++layer) {
     Cancel(cancelled);
     const auto p = prefix + "blocks." + std::to_string(layer);
-    const auto norm = rt.Normalize(x, Norm::kLayer, p + ".norm1");
+    const auto norm = rt.NormalizeFloat(x, Norm::kLayer, p + ".norm1");
     const auto qkv = rt.Linear(norm, p + ".attn.qkv");
     const auto q = rt.Rope(rt.Columns(qkv, 0, kVisionHidden), kVisionHeads,
                            kVisionHeadDim, rope, 1);
     const auto k = rt.Rope(rt.Columns(qkv, kVisionHidden, kVisionHidden),
                            kVisionHeads, kVisionHeadDim, rope, 1);
     const auto v = rt.Columns(qkv, 2 * kVisionHidden, kVisionHidden);
-    x = rt.Add(x, rt.Linear(rt.Attention(q, k, v, kVisionHeads, kVisionHeads,
-                                         kVisionHeadDim),
-                            p + ".attn.proj"));
-    x = rt.Add(x, rt.Linear(rt.Activate(rt.Linear(rt.Normalize(x, Norm::kLayer,
-                                                               p + ".norm2"),
-                                                  p + ".mlp.linear_fc1"),
-                                        Activation::kGeluTanh),
-                            p + ".mlp.linear_fc2"));
-    taps.Add(rt, "vision.block." + std::to_string(layer), x);
+    x = rt.AddFloat(
+        x, rt.Linear(rt.Attention(q, k, v, kVisionHeads, kVisionHeads,
+                                  kVisionHeadDim),
+                     p + ".attn.proj"));
+    x = rt.AddFloat(
+        x, rt.Linear(rt.Activate(rt.Linear(rt.NormalizeFloat(x, Norm::kLayer,
+                                                             p + ".norm2"),
+                                           p + ".mlp.linear_fc1"),
+                                 Activation::kGeluTanh),
+                     p + ".mlp.linear_fc2"));
+    taps.AddFloat(rt, "vision.block." + std::to_string(layer), x);
     for (std::size_t index = 0; index < kDeepStackLayers.size(); ++index) {
       if (layer != kDeepStackLayers[index])
         continue;

@@ -99,7 +99,10 @@ __global__ void Bias(const float* x, const B* bias, B* y, int cols,
   }
 }
 
-__global__ void NormKernel(const B* x, B* y, const B* w, const B* bias,
+// T is the input type: BF16 activations, or float for the vision tower's FP32
+// residual stream (the output is BF16 either way).
+template<typename T>
+__global__ void NormKernel(const T* x, B* y, const B* w, const B* bias,
                            int cols, int kind, float eps) {
   __shared__ float scratch[256];
   const auto offset = static_cast<std::size_t>(blockIdx.x) * cols;
@@ -152,7 +155,8 @@ __device__ float WaveTree(float* p) {
   }
   return __shfl(sum, 0, 32);
 }
-__global__ void WaveNorm(const B* x, B* y, const B* w, const B* bias, int rows,
+template<typename T>
+__global__ void WaveNorm(const T* x, B* y, const B* w, const B* bias, int rows,
                          int cols, int kind, float eps) {
   int lane = threadIdx.x % 32, row = blockIdx.x * 8 + threadIdx.x / 32;
   if (row >= rows)
@@ -212,6 +216,15 @@ __global__ void Elementwise(const B* x, const B* other, B* y, std::size_t n,
   if (op == 5)
     value = a + float(other[i]);
   y[i] = Bf16(value);
+}
+
+// Vision residual stream in FP32: y = x + delta, with no rounding of the sum.
+__global__ void AddFloat(const float* x, const B* delta, float* y,
+                         std::size_t n) {
+  const auto i =
+      static_cast<std::size_t>(blockIdx.x) * blockDim.x + threadIdx.x;
+  if (i < n)
+    y[i] = x[i] + float(delta[i]);
 }
 
 __global__ void Rotary(const B* x, B* y, const float* frequencies, int rows,
@@ -419,11 +432,12 @@ B* Ptr(const Matrix& m) {
 
 }  // namespace
 
-void NormalizeRows(const std::uint16_t* input, std::uint16_t* output,
-                   const std::uint16_t* weight, const std::uint16_t* bias,
-                   int rows, int cols, Norm kind, float epsilon,
-                   hipStream_t stream) {
-  const auto* x = reinterpret_cast<const B*>(input);
+namespace {
+template<typename T>
+void NormalizeRowsOf(const T* x, std::uint16_t* output,
+                     const std::uint16_t* weight, const std::uint16_t* bias,
+                     int rows, int cols, Norm kind, float epsilon,
+                     hipStream_t stream) {
   auto* y = reinterpret_cast<B*>(output);
   const auto* w = reinterpret_cast<const B*>(weight);
   const auto* b = reinterpret_cast<const B*>(bias);
@@ -433,6 +447,23 @@ void NormalizeRows(const std::uint16_t* input, std::uint16_t* output,
   else
     NormKernel<<<rows, 256, 0, stream>>>(x, y, w, b, cols,
                                          static_cast<int>(kind), epsilon);
+}
+}  // namespace
+
+void NormalizeRows(const std::uint16_t* input, std::uint16_t* output,
+                   const std::uint16_t* weight, const std::uint16_t* bias,
+                   int rows, int cols, Norm kind, float epsilon,
+                   hipStream_t stream) {
+  NormalizeRowsOf(reinterpret_cast<const B*>(input), output, weight, bias,
+                  rows, cols, kind, epsilon, stream);
+}
+
+void NormalizeFloatRows(const float* input, std::uint16_t* output,
+                        const std::uint16_t* weight, const std::uint16_t* bias,
+                        int rows, int cols, Norm kind, float epsilon,
+                        hipStream_t stream) {
+  NormalizeRowsOf(input, output, weight, bias, rows, cols, kind, epsilon,
+                  stream);
 }
 
 void ReorderHeads(const std::uint16_t* input, std::uint16_t* output, int rows,
@@ -908,6 +939,45 @@ Matrix Runtime::Add(const Matrix& a, const Matrix& b) {
   return out;
 }
 
+Matrix Runtime::ToFloat(const Matrix& x) {
+  auto out = New(x.rows, x.cols * 2);
+  Bf16ToFloat<<<Blocks(x.size()), 256, 0, stream_>>>(
+      Ptr(x), reinterpret_cast<float*>(out.data), x.size());
+  Check(hipGetLastError());
+  return out;
+}
+
+Matrix Runtime::AddFloat(const Matrix& residual, const Matrix& delta) {
+  if (residual.rows != delta.rows || residual.cols != delta.cols * 2)
+    throw std::logic_error("FP32 residual shape");
+  auto out = New(residual.rows, residual.cols);
+  engine::AddFloat<<<Blocks(delta.size()), 256, 0, stream_>>>(
+      reinterpret_cast<const float*>(residual.data), Ptr(delta),
+      reinterpret_cast<float*>(out.data), delta.size());
+  Check(hipGetLastError());
+  return out;
+}
+
+Matrix Runtime::NormalizeFloat(const Matrix& x, Norm kind,
+                               const std::string& weight, float epsilon) {
+  const int cols = x.cols / 2;
+  Matrix w, bias;
+  if (!weight.empty()) {
+    w = Weight(weight + ".weight");
+    if (weights_.Contains(weight + ".bias"))
+      bias = Weight(weight + ".bias");
+    if (w.size() != static_cast<std::size_t>(cols))
+      throw std::logic_error("qwen3_vl_retrieval norm shape mismatch");
+    if (bias.data && bias.size() != w.size())
+      throw std::logic_error("qwen3_vl_retrieval norm bias shape mismatch");
+  }
+  auto out = New(x.rows, cols);
+  NormalizeFloatRows(reinterpret_cast<const float*>(x.data), out.data, w.data,
+                     bias.data, x.rows, cols, kind, epsilon, stream_);
+  Check(hipGetLastError());
+  return out;
+}
+
 Matrix Runtime::Rope(const Matrix& x, int heads, int dim,
                      const Matrix& frequencies, int mode) {
   if (x.cols != heads * dim || frequencies.rows != x.rows ||
@@ -1108,6 +1178,14 @@ std::vector<float> Runtime::Download(const Matrix& matrix) {
       Ptr(matrix), reinterpret_cast<float*>(tmp.data), matrix.size());
   std::vector<float> result(matrix.size());
   Check(hipMemcpyAsync(result.data(), tmp.data, result.size() * 4,
+                       hipMemcpyDeviceToHost, stream_));
+  Synchronize();
+  return result;
+}
+
+std::vector<float> Runtime::DownloadFloat(const Matrix& matrix) {
+  std::vector<float> result(matrix.size() / 2);
+  Check(hipMemcpyAsync(result.data(), matrix.data, result.size() * 4,
                        hipMemcpyDeviceToHost, stream_));
   Synchronize();
   return result;

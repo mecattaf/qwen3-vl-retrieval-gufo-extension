@@ -74,6 +74,13 @@ void NormalizeRows(const std::uint16_t* input, std::uint16_t* output,
                    int rows, int cols, Norm kind, float epsilon,
                    hipStream_t stream);
 
+/// LayerNorm/RMSNorm of float rows (the vision tower's FP32 residual
+/// stream); the output is BF16 like NormalizeRows.
+void NormalizeFloatRows(const float* input, std::uint16_t* output,
+                        const std::uint16_t* weight, const std::uint16_t* bias,
+                        int rows, int cols, Norm kind, float epsilon,
+                        hipStream_t stream);
+
 class Runtime {
 public:
   explicit Runtime(const Weights& weights);
@@ -95,6 +102,16 @@ public:
   Matrix Activate(const Matrix& x, Activation activation);
   Matrix SwiGlu(const Matrix& gate, const Matrix& up);
   Matrix Add(const Matrix& a, const Matrix& b);
+  /// FP32 matrices use UploadFloat's storage: `cols` counts BF16-sized slots,
+  /// two per float, so a logical rows x c float matrix has cols == 2c.
+  /// ToFloat widens BF16 to that storage; AddFloat returns residual + delta
+  /// (delta BF16 rows x c) in FP32 without rounding; NormalizeFloat reads the
+  /// float rows and writes BF16 rows x c; DownloadFloat copies the floats.
+  Matrix ToFloat(const Matrix& x);
+  Matrix AddFloat(const Matrix& residual, const Matrix& delta);
+  Matrix NormalizeFloat(const Matrix& x, Norm kind,
+                        const std::string& weight = {}, float epsilon = 1e-6F);
+  std::vector<float> DownloadFloat(const Matrix& matrix);
   /// mode 0: adjacent pairs; mode 1: rotate-half in FP32 (vision); mode 2:
   /// rotate-half with BF16 cos/sin and BF16 products (text, as PyTorch BF16).
   Matrix Rope(const Matrix& x, int heads, int dim, const Matrix& frequencies,
