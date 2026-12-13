@@ -1,0 +1,10 @@
+{
+ "step": "q3vl-gpu-emb-golden",
+ "rc": 0,
+ "started": "2026-12-13T01:49:38Z",
+ "ended": "2026-12-13T02:15:09Z",
+ "peak_gtt": 16759037952,
+ "min_avail_kib": 91443412,
+ "contention": false,
+ "note": "payload finished"
+}

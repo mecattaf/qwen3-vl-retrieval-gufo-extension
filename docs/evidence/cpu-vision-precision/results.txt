@@ -1,0 +1,29 @@
+Official model code (transformers 4.57.1, Qwen3VLVisionModel only, sdpa), CPU, outside the kit (16 GiB cgroup, GPU hidden),
+2026-12-13. Cosine of vision.output (merged image features) against the same tower in FP32, per fixture image; worst
+row; cosine of the third DeepStack feature set. Tools: tools/reference/vision_precision.py, vision_precision_input.py.
+
+vision_precision.py
+case                                        bf16                   res32             res32_mlp32          res32_all32blk
+i01_grad_224x224         0.990857/0.900;0.99794  0.998087/0.964;0.99735  0.997047/0.929;0.99877  0.996883/0.977;0.99843
+i02_shapes_448x320       0.998551/0.987;0.99953  0.999668/0.993;0.99977  0.999789/0.993;0.99987  0.999895/0.988;0.99993
+i03_checker_96x64        0.999699/1.000;0.99978  0.999877/1.000;0.99986  0.999970/1.000;0.99991  0.999977/1.000;0.99997
+i04_text_640x480         0.994677/0.413;0.99951  0.997491/0.410;0.99966  0.997619/0.824;0.99976  0.999351/0.983;0.99988
+i05_alpha_256x256        0.994568/0.699;0.99883  0.996503/0.706;0.99903  0.996542/0.706;0.99924  0.997854/0.711;0.99958
+i06_scene_500x375        0.996808/0.782;0.99894  0.997855/0.854;0.99894  0.998588/0.905;0.99937  0.999215/0.656;0.99963
+i07_stripes_1000x667     0.992097/0.652;0.99815  0.996008/0.794;0.99888  0.997292/0.598;0.99915  0.998482/0.910;0.99956
+i08_tiny_50x40           0.999848/0.999;0.99983  0.999914/1.000;0.99992  0.999611/0.999;0.99995  0.999852/0.999;0.99998
+
+vision_precision_input.py
+case                                       res32              res32_in32          res32_in32_m32
+i01_grad_224x224         0.998087/0.964;0.99735  0.999123/0.995;0.99960  0.999126/0.995;0.99961
+i02_shapes_448x320       0.999668/0.993;0.99977  0.999343/0.934;0.99962  0.999346/0.934;0.99963
+i03_checker_96x64        0.999877/1.000;0.99986  0.999777/0.999;0.99986  0.999778/0.999;0.99987
+i04_text_640x480         0.997491/0.410;0.99966  0.997456/0.478;0.99963  0.997459/0.478;0.99964
+i05_alpha_256x256        0.996503/0.706;0.99903  0.997863/0.722;0.99951  0.997866/0.722;0.99952
+i06_scene_500x375        0.997855/0.854;0.99894  0.999313/0.967;0.99958  0.999317/0.967;0.99959
+i07_stripes_1000x667     0.996008/0.794;0.99888  0.997133/0.795;0.99932  0.997137/0.795;0.99932
+i08_tiny_50x40           0.999914/1.000;0.99992  0.999773/0.999;0.99990  0.999776/0.999;0.99991
+
+Variants: bf16 = the official BF16 forward; res32 = BF16 block internals with an FP32 residual stream (what the engine
+does since 0d142c5); res32_mlp32 = plus the vision MLP in FP32 activations; res32_all32blk = blocks entirely in FP32
+activations; res32_in32 = res32 with the patch embedding and position add in FP32; _m32 = plus FP32 mergers.

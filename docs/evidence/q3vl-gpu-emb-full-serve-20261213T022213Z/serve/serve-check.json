@@ -1,0 +1,138 @@
+{
+ "pass": false,
+ "min": 0.999,
+ "requests": [
+  {
+   "name": "text",
+   "http": 200,
+   "ms": 154.4,
+   "gated": true,
+   "usage": {
+    "prompt_tokens": 30,
+    "total_tokens": 30
+   },
+   "dims": [
+    4096
+   ],
+   "norms": [
+    1.0
+   ],
+   "cases": [
+    "t01_cat"
+   ],
+   "cosines": [
+    0.999873
+   ],
+   "pass": true
+  },
+  {
+   "name": "image",
+   "http": 200,
+   "ms": 315.2,
+   "gated": true,
+   "usage": {
+    "prompt_tokens": 71,
+    "total_tokens": 71
+   },
+   "dims": [
+    4096
+   ],
+   "norms": [
+    1.0
+   ],
+   "cases": [
+    "i01_grad_224x224"
+   ],
+   "cosines": [
+    0.997589
+   ],
+   "pass": false
+  },
+  {
+   "name": "image+text",
+   "http": 200,
+   "ms": 112.4,
+   "gated": true,
+   "usage": {
+    "prompt_tokens": 82,
+    "total_tokens": 82
+   },
+   "dims": [
+    4096
+   ],
+   "norms": [
+    1.0
+   ],
+   "cases": [
+    "m01_grad_text"
+   ],
+   "cosines": [
+    0.998711
+   ],
+   "pass": false
+  },
+  {
+   "name": "prompt_name",
+   "http": 200,
+   "ms": 80.5,
+   "gated": false,
+   "usage": {
+    "prompt_tokens": 30,
+    "total_tokens": 30
+   },
+   "dims": [
+    4096
+   ],
+   "norms": [
+    1.0
+   ],
+   "cosine_vs_plain": 1.0,
+   "pass": true
+  },
+  {
+   "name": "dimensions",
+   "http": 200,
+   "ms": 80.4,
+   "gated": false,
+   "usage": {
+    "prompt_tokens": 30,
+    "total_tokens": 30
+   },
+   "dims": [
+    256
+   ],
+   "norms": [
+    1.0
+   ],
+   "cosine_vs_reference_prefix": 0.999894,
+   "pass": true
+  },
+  {
+   "name": "batch",
+   "http": 200,
+   "ms": 159.9,
+   "gated": false,
+   "usage": {
+    "prompt_tokens": 59,
+    "total_tokens": 59
+   },
+   "dims": [
+    4096,
+    4096
+   ],
+   "norms": [
+    1.0,
+    1.0
+   ],
+   "cases": [
+    "t01_cat",
+    "t03_markets"
+   ],
+   "cosines": [
+    0.999873,
+    0.99986
+   ],
+   "pass": true
+  }
+ ]
+}

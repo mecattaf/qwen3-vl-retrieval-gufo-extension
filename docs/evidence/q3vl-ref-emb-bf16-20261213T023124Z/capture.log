@@ -1,0 +1,58 @@
+Using `use_fast=True` but `torchvision` is not available. Falling back to the slow image processor.
+built 24 embedding inputs in 0.5s
+  t01_cat                            tier A tokens    30 grids -          images -
+  t02_kitten                         tier A tokens    32 grids -          images -
+  t03_markets                        tier A tokens    29 grids -          images -
+  t04_multilingual                   tier A tokens    50 grids -          images -
+  t05_zh                             tier A tokens    34 grids -          images -
+  t06_ja                             tier A tokens    38 grids -          images -
+  t07_long                           tier A tokens  1905 grids -          images -
+  t08_instr_period                   tier A tokens    36 grids -          images -
+  t09_instr_nopunct                  tier A tokens    32 grids -          images -
+  t10_instr_excl                     tier A tokens    31 grids -          images -
+  t11_instr_q                        tier A tokens    31 grids -          images -
+  t12_emoji                          tier A tokens    42 grids -          images -
+  i01_grad_224x224                   tier A tokens    71 grids 14x14      images 224x224->224x224
+  i02_shapes_448x320                 tier A tokens   162 grids 20x28      images 448x320->448x320
+  i03_checker_96x64                  tier A tokens    28 grids 4x6        images 96x64->96x64
+  i04_text_640x480                   tier A tokens   322 grids 30x40      images 640x480->640x480
+  i05_alpha_256x256                  tier A tokens    86 grids 16x16      images 256x256->256x256
+  i06_scene_500x375                  tier B tokens   214 grids 24x32      images 500x375->512x384
+  i07_stripes_1000x667               tier B tokens   673 grids 42x62      images 1000x667->992x672
+  i08_tiny_50x40                     tier B tokens    28 grids 4x6        images 50x40->96x64
+  m01_grad_text                      tier A tokens    82 grids 14x14      images 224x224->224x224
+  m02_shapes_text                    tier A tokens   178 grids 20x28      images 448x320->448x320
+  m03_report_instr                   tier A tokens   331 grids 30x40      images 640x480->640x480
+  m04_scene_text                     tier B tokens   221 grids 24x32      images 500x375->512x384
+`torch_dtype` is deprecated! Use `dtype` instead!
+Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards:  25%|██▌       | 1/4 [00:44<02:14, 44.92s/it]Loading checkpoint shards:  50%|█████     | 2/4 [01:30<01:30, 45.03s/it]Loading checkpoint shards:  75%|███████▌  | 3/4 [02:16<00:45, 45.63s/it]Loading checkpoint shards: 100%|██████████| 4/4 [02:28<00:00, 32.43s/it]Loading checkpoint shards: 100%|██████████| 4/4 [02:28<00:00, 37.14s/it]
+Some weights of Qwen3VLForConditionalGeneration were not initialized from the model checkpoint at <weights>/Qwen3-VL-Embedding-8B and are newly initialized: ['lm_head.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+loaded <weights>/Qwen3-VL-Embedding-8B in 163.0s
+[1/24] t01_cat tokens 30 norm 1.000001 1088.6s
+[2/24] t02_kitten tokens 32 norm 1.000000 7.6s
+[3/24] t03_markets tokens 29 norm 1.000001 1.4s
+[4/24] t04_multilingual tokens 50 norm 1.000000 2.9s
+[5/24] t05_zh tokens 34 norm 1.000000 2.4s
+[6/24] t06_ja tokens 38 norm 1.000000 3.0s
+[7/24] t07_long tokens 1905 norm 1.000000 68.0s
+[8/24] t08_instr_period tokens 36 norm 1.000000 0.6s
+[9/24] t09_instr_nopunct tokens 32 norm 1.000001 0.9s
+[10/24] t10_instr_excl tokens 31 norm 1.000000 0.8s
+[11/24] t11_instr_q tokens 31 norm 1.000000 0.5s
+[12/24] t12_emoji tokens 42 norm 1.000000 1.6s
+[13/24] i01_grad_224x224 tokens 71 norm 1.000000 99.9s
+[14/24] i02_shapes_448x320 tokens 162 norm 1.000001 9.8s
+[15/24] i03_checker_96x64 tokens 28 norm 1.000001 1.1s
+[16/24] i04_text_640x480 tokens 322 norm 1.000001 22.1s
+[17/24] i05_alpha_256x256 tokens 86 norm 1.000000 4.2s
+[18/24] i06_scene_500x375 tokens 214 norm 1.000000 15.7s
+[19/24] i07_stripes_1000x667 tokens 673 norm 1.000000 64.2s
+[20/24] i08_tiny_50x40 tokens 28 norm 1.000000 1.1s
+[21/24] m01_grad_text tokens 82 norm 1.000000 8.2s
+[22/24] m02_shapes_text tokens 178 norm 1.000000 10.3s
+[23/24] m03_report_instr tokens 331 norm 1.000000 20.6s
+[24/24] m04_scene_text tokens 221 norm 1.000000 6.1s
+ACCEPTANCE {"max_norm_error": 6.352525969699485e-07, "unit_norm": true, "topic_checks": 17, "topic_violations": [], "topic_ok": true, "pass": true}
+wall 1620.4 s, max RSS 14.75 GiB
+capture rc=0

@@ -1,0 +1,4 @@
+2026-12-13T05:20:31.555Z before gtt_used=17235968 vram_used=154963968 busy_pct=3 memavail_kib=128375204
+2026-12-13T05:20:31.564Z running gtt_used=17235968 vram_used=154963968 busy_pct=3 memavail_kib=128374700
+2026-12-13T05:20:36.579Z running gtt_used=17010499584 vram_used=155471872 busy_pct=57 memavail_kib=111519580
+2026-12-13T05:20:41.596Z after gtt_used=17235968 vram_used=154963968 busy_pct=35 memavail_kib=128403420

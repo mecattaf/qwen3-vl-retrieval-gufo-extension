@@ -1,0 +1,295 @@
+{
+ "schema": 1,
+ "default_instruction": "Represent the user's input.",
+ "cases": [
+  {
+   "id": "t01_cat",
+   "instruction": null,
+   "parts": [
+    {
+     "type": "text",
+     "text": "A cat is sleeping on the warm windowsill."
+    }
+   ],
+   "tier": "A",
+   "group": "pets"
+  },
+  {
+   "id": "t02_kitten",
+   "instruction": null,
+   "parts": [
+    {
+     "type": "text",
+     "text": "The kitten curled up on the sofa and purred softly."
+    }
+   ],
+   "tier": "A",
+   "group": "pets"
+  },
+  {
+   "id": "t03_markets",
+   "instruction": null,
+   "parts": [
+    {
+     "type": "text",
+     "text": "Stock markets fell sharply as interest rates rose."
+    }
+   ],
+   "tier": "A",
+   "group": "finance"
+  },
+  {
+   "id": "t04_multilingual",
+   "instruction": null,
+   "parts": [
+    {
+     "type": "text",
+     "text": "Le chat dort sur le canapé. Die Katze schläft auf dem Sofa. El gato duerme en el sofá."
+    }
+   ],
+   "tier": "A",
+   "group": "pets"
+  },
+  {
+   "id": "t05_zh",
+   "instruction": null,
+   "parts": [
+    {
+     "type": "text",
+     "text": "央行宣布上调利率,股市随之下跌,投资者转向债券。"
+    }
+   ],
+   "tier": "A",
+   "group": "finance"
+  },
+  {
+   "id": "t06_ja",
+   "instruction": null,
+   "parts": [
+    {
+     "type": "text",
+     "text": "東京は日本の首都で、世界でも有数の人口の多い都市です。"
+    }
+   ],
+   "tier": "A",
+   "group": "geography"
+  },
+  {
+   "id": "t07_long",
+   "instruction": null,
+   "parts": [
+    {
+     "type": "text",
+     "text": "Paragraph 1. The telescope collected faint light from a galaxy billions of years away. Astronomers measure the redshift of spectral lines to estimate how fast it recedes. Stars form inside dense clouds of gas and dust that collapse under their own gravity. A massive star ends its life in a supernova and leaves behind a neutron star or a black hole. Planets orbit their stars in ellipses, and the closest ones complete a year in days. The cosmic microwave background is the oldest light we can observe in the universe. Paragraph 2. Astronomers measure the redshift of spectral lines to estimate how fast it recedes. Stars form inside dense clouds of gas and dust that collapse under their own gravity. A massive star ends its life in a supernova and leaves behind a neutron star or a black hole. Planets orbit their stars in ellipses, and the closest ones complete a year in days. The cosmic microwave background is the oldest light we can observe in the universe. Dark matter is inferred from how galaxies rotate faster than their visible mass allows. Paragraph 3. Stars form inside dense clouds of gas and dust that collapse under their own gravity. A massive star ends its life in a supernova and leaves behind a neutron star or a black hole. Planets orbit their stars in ellipses, and the closest ones complete a year in days. The cosmic microwave background is the oldest light we can observe in the universe. Dark matter is inferred from how galaxies rotate faster than their visible mass allows. Observatories on mountain tops avoid most of the turbulence of the lower atmosphere. Paragraph 4. A massive star ends its life in a supernova and leaves behind a neutron star or a black hole. Planets orbit their stars in ellipses, and the closest ones complete a year in days. The cosmic microwave background is the oldest light we can observe in the universe. Dark matter is inferred from how galaxies rotate faster than their visible mass allows. Observatories on mountain tops avoid most of the turbulence of the lower atmosphere. The telescope collected faint light from a galaxy billions of years away. Paragraph 5. Planets orbit their stars in ellipses, and the closest ones complete a year in days. The cosmic microwave background is the oldest light we can observe in the universe. Dark matter is inferred from how galaxies rotate faster than their visible mass allows. Observatories on mountain tops avoid most of the turbulence of the lower atmosphere. The telescope collected faint light from a galaxy billions of years away. Astronomers measure the redshift of spectral lines to estimate how fast it recedes. Paragraph 6. The cosmic microwave background is the oldest light we can observe in the universe. Dark matter is inferred from how galaxies rotate faster than their visible mass allows. Observatories on mountain tops avoid most of the turbulence of the lower atmosphere. The telescope collected faint light from a galaxy billions of years away. Astronomers measure the redshift of spectral lines to estimate how fast it recedes. Stars form inside dense clouds of gas and dust that collapse under their own gravity. Paragraph 7. Dark matter is inferred from how galaxies rotate faster than their visible mass allows. Observatories on mountain tops avoid most of the turbulence of the lower atmosphere. The telescope collected faint light from a galaxy billions of years away. Astronomers measure the redshift of spectral lines to estimate how fast it recedes. Stars form inside dense clouds of gas and dust that collapse under their own gravity. A massive star ends its life in a supernova and leaves behind a neutron star or a black hole. Paragraph 8. Observatories on mountain tops avoid most of the turbulence of the lower atmosphere. The telescope collected faint light from a galaxy billions of years away. Astronomers measure the redshift of spectral lines to estimate how fast it recedes. Stars form inside dense clouds of gas and dust that collapse under their own gravity. A massive star ends its life in a supernova and leaves behind a neutron star or a black hole. Planets orbit their stars in ellipses, and the closest ones complete a year in days. Paragraph 9. The telescope collected faint light from a galaxy billions of years away. Astronomers measure the redshift of spectral lines to estimate how fast it recedes. Stars form inside dense clouds of gas and dust that collapse under their own gravity. A massive star ends its life in a supernova and leaves behind a neutron star or a black hole. Planets orbit their stars in ellipses, and the closest ones complete a year in days. The cosmic microwave background is the oldest light we can observe in the universe. Paragraph 10. Astronomers measure the redshift of spectral lines to estimate how fast it recedes. Stars form inside dense clouds of gas and dust that collapse under their own gravity. A massive star ends its life in a supernova and leaves behind a neutron star or a black hole. Planets orbit their stars in ellipses, and the closest ones complete a year in days. The cosmic microwave background is the oldest light we can observe in the universe. Dark matter is inferred from how galaxies rotate faster than their visible mass allows. Paragraph 11. Stars form inside dense clouds of gas and dust that collapse under their own gravity. A massive star ends its life in a supernova and leaves behind a neutron star or a black hole. Planets orbit their stars in ellipses, and the closest ones complete a year in days. The cosmic microwave background is the oldest light we can observe in the universe. Dark matter is inferred from how galaxies rotate faster than their visible mass allows. Observatories on mountain tops avoid most of the turbulence of the lower atmosphere. Paragraph 12. A massive star ends its life in a supernova and leaves behind a neutron star or a black hole. Planets orbit their stars in ellipses, and the closest ones complete a year in days. The cosmic microwave background is the oldest light we can observe in the universe. Dark matter is inferred from how galaxies rotate faster than their visible mass allows. Observatories on mountain tops avoid most of the turbulence of the lower atmosphere. The telescope collected faint light from a galaxy billions of years away. Paragraph 13. Planets orbit their stars in ellipses, and the closest ones complete a year in days. The cosmic microwave background is the oldest light we can observe in the universe. Dark matter is inferred from how galaxies rotate faster than their visible mass allows. Observatories on mountain tops avoid most of the turbulence of the lower atmosphere. The telescope collected faint light from a galaxy billions of years away. Astronomers measure the redshift of spectral lines to estimate how fast it recedes. Paragraph 14. The cosmic microwave background is the oldest light we can observe in the universe. Dark matter is inferred from how galaxies rotate faster than their visible mass allows. Observatories on mountain tops avoid most of the turbulence of the lower atmosphere. The telescope collected faint light from a galaxy billions of years away. Astronomers measure the redshift of spectral lines to estimate how fast it recedes. Stars form inside dense clouds of gas and dust that collapse under their own gravity. Paragraph 15. Dark matter is inferred from how galaxies rotate faster than their visible mass allows. Observatories on mountain tops avoid most of the turbulence of the lower atmosphere. The telescope collected faint light from a galaxy billions of years away. Astronomers measure the redshift of spectral lines to estimate how fast it recedes. Stars form inside dense clouds of gas and dust that collapse under their own gravity. A massive star ends its life in a supernova and leaves behind a neutron star or a black hole. Paragraph 16. Observatories on mountain tops avoid most of the turbulence of the lower atmosphere. The telescope collected faint light from a galaxy billions of years away. Astronomers measure the redshift of spectral lines to estimate how fast it recedes. Stars form inside dense clouds of gas and dust that collapse under their own gravity. A massive star ends its life in a supernova and leaves behind a neutron star or a black hole. Planets orbit their stars in ellipses, and the closest ones complete a year in days. Paragraph 17. The telescope collected faint light from a galaxy billions of years away. Astronomers measure the redshift of spectral lines to estimate how fast it recedes. Stars form inside dense clouds of gas and dust that collapse under their own gravity. A massive star ends its life in a supernova and leaves behind a neutron star or a black hole. Planets orbit their stars in ellipses, and the closest ones complete a year in days. The cosmic microwave background is the oldest light we can observe in the universe. Paragraph 18. Astronomers measure the redshift of spectral lines to estimate how fast it recedes. Stars form inside dense clouds of gas and dust that collapse under their own gravity. A massive star ends its life in a supernova and leaves behind a neutron star or a black hole. Planets orbit their stars in ellipses, and the closest ones complete a year in days. The cosmic microwave background is the oldest light we can observe in the universe. Dark matter is inferred from how galaxies rotate faster than their visible mass allows."
+    }
+   ],
+   "tier": "A",
+   "group": "astronomy"
+  },
+  {
+   "id": "t08_instr_period",
+   "instruction": "Represent the query for retrieving relevant scientific papers.",
+   "parts": [
+    {
+     "type": "text",
+     "text": "Neutron stars are formed from the collapsed cores of massive stars."
+    }
+   ],
+   "tier": "A",
+   "group": "astronomy"
+  },
+  {
+   "id": "t09_instr_nopunct",
+   "instruction": "Retrieve code snippets that solve the problem",
+   "parts": [
+    {
+     "type": "text",
+     "text": "def add(a, b): return a + b"
+    }
+   ],
+   "tier": "A"
+  },
+  {
+   "id": "t10_instr_excl",
+   "instruction": "Find passages about cooking!",
+   "parts": [
+    {
+     "type": "text",
+     "text": "Simmer the tomato sauce for twenty minutes, stirring often."
+    }
+   ],
+   "tier": "A",
+   "group": "cooking"
+  },
+  {
+   "id": "t11_instr_q",
+   "instruction": "Is this sentence a positive review?",
+   "parts": [
+    {
+     "type": "text",
+     "text": "The movie was a delight from start to finish."
+    }
+   ],
+   "tier": "A"
+  },
+  {
+   "id": "t12_emoji",
+   "instruction": null,
+   "parts": [
+    {
+     "type": "text",
+     "text": "Hello 🌍! Emoji test 🎉🎉 with a tab\tand a newline\nin the text."
+    }
+   ],
+   "tier": "A"
+  },
+  {
+   "id": "i01_grad_224x224",
+   "instruction": null,
+   "parts": [
+    {
+     "type": "image",
+     "file": "images/grad_224x224.png"
+    }
+   ],
+   "tier": "A"
+  },
+  {
+   "id": "i02_shapes_448x320",
+   "instruction": null,
+   "parts": [
+    {
+     "type": "image",
+     "file": "images/shapes_448x320.png"
+    }
+   ],
+   "tier": "A"
+  },
+  {
+   "id": "i03_checker_96x64",
+   "instruction": null,
+   "parts": [
+    {
+     "type": "image",
+     "file": "images/checker_96x64.png"
+    }
+   ],
+   "tier": "A"
+  },
+  {
+   "id": "i04_text_640x480",
+   "instruction": null,
+   "parts": [
+    {
+     "type": "image",
+     "file": "images/text_640x480.png"
+    }
+   ],
+   "tier": "A"
+  },
+  {
+   "id": "i05_alpha_256x256",
+   "instruction": null,
+   "parts": [
+    {
+     "type": "image",
+     "file": "images/alpha_256x256.png"
+    }
+   ],
+   "tier": "A"
+  },
+  {
+   "id": "i06_scene_500x375",
+   "instruction": null,
+   "parts": [
+    {
+     "type": "image",
+     "file": "images/scene_500x375.png"
+    }
+   ],
+   "tier": "B"
+  },
+  {
+   "id": "i07_stripes_1000x667",
+   "instruction": null,
+   "parts": [
+    {
+     "type": "image",
+     "file": "images/stripes_1000x667.png"
+    }
+   ],
+   "tier": "B"
+  },
+  {
+   "id": "i08_tiny_50x40",
+   "instruction": null,
+   "parts": [
+    {
+     "type": "image",
+     "file": "images/tiny_50x40.png"
+    }
+   ],
+   "tier": "B"
+  },
+  {
+   "id": "m01_grad_text",
+   "instruction": null,
+   "parts": [
+    {
+     "type": "image",
+     "file": "images/grad_224x224.png"
+    },
+    {
+     "type": "text",
+     "text": "A colourful gradient with a white ring in the middle."
+    }
+   ],
+   "tier": "A"
+  },
+  {
+   "id": "m02_shapes_text",
+   "instruction": null,
+   "parts": [
+    {
+     "type": "image",
+     "file": "images/shapes_448x320.png"
+    },
+    {
+     "type": "text",
+     "text": "Geometric shapes: a red rectangle, a blue ellipse and a green triangle."
+    }
+   ],
+   "tier": "A"
+  },
+  {
+   "id": "m03_report_instr",
+   "instruction": "Represent this document page for retrieval.",
+   "parts": [
+    {
+     "type": "image",
+     "file": "images/text_640x480.png"
+    },
+    {
+     "type": "text",
+     "text": "Quarterly report with a bar chart."
+    }
+   ],
+   "tier": "A"
+  },
+  {
+   "id": "m04_scene_text",
+   "instruction": null,
+   "parts": [
+    {
+     "type": "image",
+     "file": "images/scene_500x375.png"
+    },
+    {
+     "type": "text",
+     "text": "A house under a blue sky."
+    }
+   ],
+   "tier": "B"
+  }
+ ]
+}

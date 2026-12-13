@@ -1,0 +1,41 @@
+test=<work>/qwen3-vl-retrieval-gufo-extension.build/extensions/build/qwen3_vl_retrieval/build/qwen3_vl_retrieval_embedding_golden_hip_test args=
+qwen3-vl-embedding: loaded 16.29 GB of BF16 weights in 353.4 s; max image tokens 1800; hip_free_mib=108582 hip_total_mib=131072 host_available_mib=16758 weights_mib=15534 pool_cached_mib=0 upload=streamed
+load: 355.1 s (engine 353.4 s), resident 16289587680 bytes (15.17 GiB), hip_free_mib=108582 hip_total_mib=131072 host_available_mib=16758 weights_mib=15534 pool_cached_mib=0 upload=streamed
+t01_cat                tier A text  tokens    30 cosine 0.999873     261.2 ms (vision 0.0, text 261.1)     114.9 tok/s  ids=ref
+t02_kitten             tier A text  tokens    32 cosine 0.999786      96.3 ms (vision 0.0, text 96.1)     332.4 tok/s  ids=ref
+t03_markets            tier A text  tokens    29 cosine 0.999860      95.9 ms (vision 0.0, text 95.8)     302.3 tok/s  ids=ref
+t04_multilingual       tier A text  tokens    50 cosine 0.999815     100.8 ms (vision 0.0, text 100.5)     496.2 tok/s  ids=ref
+t05_zh                 tier A text  tokens    34 cosine 0.999836      99.4 ms (vision 0.0, text 99.2)     342.2 tok/s  ids=ref
+t06_ja                 tier A text  tokens    38 cosine 0.999884      98.5 ms (vision 0.0, text 98.3)     385.7 tok/s  ids=ref
+t07_long               tier A text  tokens  1905 cosine 0.999898    1500.9 ms (vision 0.0, text 1500.4)    1269.2 tok/s  ids=ref
+t08_instr_period       tier A text  tokens    36 cosine 0.999885      99.6 ms (vision 0.0, text 99.4)     361.4 tok/s  ids=ref
+t09_instr_nopunct      tier A text  tokens    32 cosine 0.999867      98.5 ms (vision 0.0, text 98.3)     324.9 tok/s  ids=ref
+t10_instr_excl         tier A text  tokens    31 cosine 0.999870     102.8 ms (vision 0.0, text 102.7)     301.6 tok/s  ids=ref
+t11_instr_q            tier A text  tokens    31 cosine 0.999895     100.4 ms (vision 0.0, text 100.2)     308.9 tok/s  ids=ref
+t12_emoji              tier A text  tokens    42 cosine 0.999902     102.8 ms (vision 0.0, text 102.7)     408.5 tok/s  ids=ref
+i01_grad_224x224       tier A image tokens    71 cosine 0.997589     326.8 ms (vision 185.8, text 111.9)     217.3 tok/s  ids=ref
+i02_shapes_448x320     tier A image tokens   162 cosine 0.999444     265.0 ms (vision 85.6, text 177.1)     611.3 tok/s  ids=ref
+i03_checker_96x64      tier A image tokens    28 cosine 0.999746     119.1 ms (vision 28.9, text 90.0)     235.1 tok/s  ids=ref
+i04_text_640x480       tier A image tokens   322 cosine 0.998898     483.6 ms (vision 196.7, text 284.1)     665.8 tok/s  ids=ref
+i05_alpha_256x256      tier A image tokens    86 cosine 0.998846     136.5 ms (vision 34.3, text 100.9)     630.2 tok/s  ids=ref
+i06_scene_500x375      tier B image tokens   214 cosine 0.998832     320.6 ms (vision 115.0, text 198.7)     667.6 tok/s  ids=ref
+i07_stripes_1000x667   tier B image tokens   673 cosine 0.998743    1280.4 ms (vision 758.5, text 499.1)     525.6 tok/s  ids=ref
+i08_tiny_50x40         tier B image tokens    28 cosine 0.999602     118.9 ms (vision 26.9, text 91.8)     235.5 tok/s  ids=ref
+m01_grad_text          tier A mixed tokens    82 cosine 0.998711     131.4 ms (vision 36.8, text 93.7)     624.2 tok/s  ids=ref
+m02_shapes_text        tier A mixed tokens   178 cosine 0.999516     195.6 ms (vision 59.7, text 134.2)     910.0 tok/s  ids=ref
+m03_report_instr       tier A mixed tokens   331 cosine 0.998984     366.4 ms (vision 148.6, text 215.2)     903.5 tok/s  ids=ref
+m04_scene_text         tier B mixed tokens   221 cosine 0.998914     233.7 ms (vision 79.3, text 150.5)     945.7 tok/s  ids=ref
+
+cases 24 run, 0 errors, 0 id/grid differences
+cosine min 0.997589 mean 0.999425 (gate min >= 0.9990, mean >= 0.9995)
+  tier A: 20 cases, min 0.997589 mean 0.999505
+  tier B: 4 cases, min 0.998743 mean 0.999023
+  image: 8 cases, min 0.997589 mean 0.998962
+  mixed: 4 cases, min 0.998711 mean 0.999031
+  text : 12 cases, min 0.999786 mean 0.999864
+load 355.1 s; 280.6 ms per case; 695.8 tokens/s (4686 tokens); resident 16289587680 bytes; peak RSS	  810852 kB
+after: hip_free_mib=107866 hip_total_mib=131072 host_available_mib=16472 weights_mib=15534 pool_cached_mib=589 upload=streamed
+RESULT {"cases": 24, "errors": 0, "id_differences": 0, "cosine_min": 0.997589, "cosine_mean": 0.999425, "load_s": 355.1, "ms_per_case": 280.6, "tokens_per_s": 695.8, "resident_bytes": 16289587680, "pass": false}
+embedding_golden: FAILED
+golden rc=1
+peak gtt_used=17010487296 bytes (15.84 GiB)

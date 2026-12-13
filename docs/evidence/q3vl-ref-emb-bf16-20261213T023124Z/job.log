@@ -1,0 +1,39 @@
+job q3vl-ref-emb-bf16 start 2026-12-13T02:31:24Z lane=cpu payload=<kit>/payloads/q3vl-ref-emb-bf16.sh max=2400 need=22GiB wait=3600s
+waiting: both cpu slots busy (02:31:24Z)
+<kit>/gpu_job.sh: line 53: <kit>/want.cpu: No such file or directory
+waiting: memory budget: need 22 GiB + running cpu jobs 26 GiB + device share 58 GiB > 104 GiB (02:43:45Z)
+<kit>/gpu_job.sh: line 53: <kit>/want.cpu: No such file or directory
+waiting: memory budget: need 22 GiB + running cpu jobs 16 GiB + device share 72 GiB > 104 GiB (03:01:40Z)
+admitted: slot=cpu need=22GiB running cpu jobs=0GiB device share=72GiB at 03:09:46Z
+a: dtype float32  b: dtype bfloat16
+t01_cat                  cosine 0.999871
+t02_kitten               cosine 0.999853
+t03_markets              cosine 0.999849
+t04_multilingual         cosine 0.999786
+t05_zh                   cosine 0.999826
+t06_ja                   cosine 0.999901
+t07_long                 cosine 0.999873
+t08_instr_period         cosine 0.999862
+t09_instr_nopunct        cosine 0.999831
+t10_instr_excl           cosine 0.999846
+t11_instr_q              cosine 0.999894
+t12_emoji                cosine 0.999917
+i01_grad_224x224         cosine 0.996975
+i02_shapes_448x320       cosine 0.999645
+i03_checker_96x64        cosine 0.999713
+i04_text_640x480         cosine 0.999144
+i05_alpha_256x256        cosine 0.998712
+i06_scene_500x375        cosine 0.998161
+i07_stripes_1000x667     cosine 0.998826
+i08_tiny_50x40           cosine 0.999721
+m01_grad_text            cosine 0.998553
+m02_shapes_text          cosine 0.999659
+m03_report_instr         cosine 0.999334
+m04_scene_text           cosine 0.998812
+all  : 24 cases, min 0.996975 mean 0.999398
+text : 12 cases, min 0.999786 mean 0.999859
+image: 8 cases, min 0.996975 mean 0.998862
+mixed: 4 cases, min 0.998553 mean 0.999090
+ACCEPTANCE {"max_norm_error": 6.352525969699485e-07, "unit_norm": true, "topic_checks": 17, "topic_violations": [], "topic_ok": true, "pass": true}
+wall 1620.4 s, max RSS 14.75 GiB
+capture rc=0

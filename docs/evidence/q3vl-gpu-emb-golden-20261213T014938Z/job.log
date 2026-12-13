@@ -1,0 +1,7 @@
+job q3vl-gpu-emb-golden start 2026-12-13T01:49:38Z lane=gpu payload=<kit>/payloads/q3vl-gpu-emb-golden.sh max=1800 need=24GiB wait=3600s
+admitted: slot=gpu need=24GiB other running needs=64GiB at 02:09:12Z
+peak gtt_used=16759037952 bytes (15.61 GiB)
+load: 352.8 s (engine 352.1 s), resident 16289587680 bytes (15.17 GiB), hip_free_mib=108582 hip_total_mib=131072 host_available_mib=23243 weights_mib=15534 pool_cached_mib=0 upload=streamed
+cosine min 0.999444 mean 0.999658 (gate min >= 0.9990, mean >= 0.9995)
+RESULT {"cases": 2, "errors": 0, "id_differences": 0, "cosine_min": 0.999444, "cosine_mean": 0.999658, "load_s": 352.8, "ms_per_case": 550.2, "tokens_per_s": 174.5, "resident_bytes": 16289587680, "pass": true}
+embedding_golden: passed

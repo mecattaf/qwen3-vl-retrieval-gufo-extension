@@ -1,0 +1,234 @@
+{
+ "schema": 1,
+ "default_instruction": "Given a search query, retrieve relevant candidates that answer the query.",
+ "queries": [
+  {
+   "id": "q1_text_text",
+   "instruction": null,
+   "query": {
+    "parts": [
+     {
+      "type": "text",
+      "text": "How do I bake sourdough bread at home?"
+     }
+    ]
+   },
+   "documents": [
+    {
+     "id": "d1",
+     "parts": [
+      {
+       "type": "text",
+       "text": "To bake sourdough, mix flour, water, salt and active starter, let the dough rise overnight, shape it and bake in a hot covered pot."
+      }
+     ],
+     "relevant": true
+    },
+    {
+     "id": "d2",
+     "parts": [
+      {
+       "type": "text",
+       "text": "A sourdough starter is a fermented mix of flour and water that you feed daily so it can leaven bread."
+      }
+     ],
+     "relevant": true
+    },
+    {
+     "id": "d3",
+     "parts": [
+      {
+       "type": "text",
+       "text": "The GPU memory hierarchy has registers, shared memory, caches and global memory with very different latencies."
+      }
+     ],
+     "relevant": false
+    },
+    {
+     "id": "d4",
+     "parts": [
+      {
+       "type": "text",
+       "text": "The Roman Republic gave way to the Empire after the civil wars that followed the death of Caesar."
+      }
+     ],
+     "relevant": false
+    }
+   ],
+   "tier": "A"
+  },
+  {
+   "id": "q2_text_image",
+   "instruction": "Given a description, retrieve images that match it.",
+   "query": {
+    "parts": [
+     {
+      "type": "text",
+      "text": "A house with a red roof under a blue sky."
+     }
+    ]
+   },
+   "documents": [
+    {
+     "id": "d1",
+     "parts": [
+      {
+       "type": "image",
+       "file": "images/scene_500x375.png"
+      }
+     ],
+     "relevant": true
+    },
+    {
+     "id": "d2",
+     "parts": [
+      {
+       "type": "image",
+       "file": "images/checker_96x64.png"
+      }
+     ],
+     "relevant": false
+    },
+    {
+     "id": "d3",
+     "parts": [
+      {
+       "type": "image",
+       "file": "images/text_640x480.png"
+      }
+     ],
+     "relevant": false
+    },
+    {
+     "id": "d4",
+     "parts": [
+      {
+       "type": "image",
+       "file": "images/tiny_50x40.png"
+      }
+     ],
+     "relevant": false
+    }
+   ],
+   "tier": "B"
+  },
+  {
+   "id": "q3_image_text",
+   "instruction": null,
+   "query": {
+    "parts": [
+     {
+      "type": "image",
+      "file": "images/grad_224x224.png"
+     }
+    ]
+   },
+   "documents": [
+    {
+     "id": "d1",
+     "parts": [
+      {
+       "type": "text",
+       "text": "A smooth colour gradient with a white ring drawn in the middle."
+      }
+     ],
+     "relevant": true
+    },
+    {
+     "id": "d2",
+     "parts": [
+      {
+       "type": "text",
+       "text": "An abstract picture where colours blend gradually from one corner to the other."
+      }
+     ],
+     "relevant": true
+    },
+    {
+     "id": "d3",
+     "parts": [
+      {
+       "type": "text",
+       "text": "Quarterly tax filing deadlines for small businesses."
+      }
+     ],
+     "relevant": false
+    },
+    {
+     "id": "d4",
+     "parts": [
+      {
+       "type": "text",
+       "text": "A recipe for tomato soup with basil and cream."
+      }
+     ],
+     "relevant": false
+    }
+   ],
+   "tier": "A"
+  },
+  {
+   "id": "q4_mixed",
+   "instruction": null,
+   "query": {
+    "parts": [
+     {
+      "type": "image",
+      "file": "images/text_640x480.png"
+     },
+     {
+      "type": "text",
+      "text": "What revenue growth does this report state?"
+     }
+    ]
+   },
+   "documents": [
+    {
+     "id": "d1",
+     "parts": [
+      {
+       "type": "text",
+       "text": "Revenue grew 12 percent in the quarter."
+      }
+     ],
+     "relevant": true
+    },
+    {
+     "id": "d2",
+     "parts": [
+      {
+       "type": "image",
+       "file": "images/text_640x480.png"
+      },
+      {
+       "type": "text",
+       "text": "The quarterly report page with a bar chart."
+      }
+     ],
+     "relevant": true
+    },
+    {
+     "id": "d3",
+     "parts": [
+      {
+       "type": "image",
+       "file": "images/alpha_256x256.png"
+      }
+     ],
+     "relevant": false
+    },
+    {
+     "id": "d4",
+     "parts": [
+      {
+       "type": "text",
+       "text": "The migration route of Arctic terns spans both poles."
+      }
+     ],
+     "relevant": false
+    }
+   ],
+   "tier": "A"
+  }
+ ]
+}
