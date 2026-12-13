@@ -43,9 +43,9 @@ Only new files and manifest entries; the engine, the front ends and the embeddin
 
 ## Hardware steps for the reranker (plan section 5, step 6), not run
 
-`K=/var/tmp/extension-tests/gpu-kit`, inside `runtime-test --allow-gpu /dev/dri/renderD128`. The staging directory
-is `/var/tmp/extension-tests/qwen3-vl-retrieval-rerank/`, the build tree the same with `.build`; the weights are
-read from `/opt/models/weights/gufoext-qwen3-vl-reranker-8b`.
+The staging directories, build trees, weights locations and launch commands are in `RECIPES.md` (the stage of this
+branch is the one named `qwen3-vl-retrieval-rerank`; the reranker weights are the Library entry
+the reranker checkpoint).
 
 1. `env WAIT=3600 GOLDEN_ARGS="--smoke --taps taps" bash $K/gpu_job.sh q3vl-gpu-rr-golden $K/payloads/q3vl-gpu-rr-golden.sh 1800 24`
    (q1_text_text/d1 and q3_image_text/d1, the pairs with reference taps; compare with
