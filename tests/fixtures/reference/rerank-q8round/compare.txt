@@ -1,0 +1,17 @@
+  q1_text_text/d1      fp32 0.709211 q8round 0.697482 diff 0.011729
+  q1_text_text/d2      fp32 0.053040 q8round 0.051692 diff 0.001347
+  q1_text_text/d3      fp32 0.000086 q8round 0.000084 diff 0.000002
+  q1_text_text/d4      fp32 0.000128 q8round 0.000125 diff 0.000004
+  q2_text_image/d1     fp32 0.442026 q8round 0.433369 diff 0.008656
+  q2_text_image/d2     fp32 0.005362 q8round 0.005302 diff 0.000061
+  q2_text_image/d3     fp32 0.001133 q8round 0.001097 diff 0.000036
+  q2_text_image/d4     fp32 0.010662 q8round 0.010442 diff 0.000221
+  q3_image_text/d1     fp32 0.784801 q8round 0.778151 diff 0.006651
+  q3_image_text/d2     fp32 0.210630 q8round 0.203405 diff 0.007225
+  q3_image_text/d3     fp32 0.000762 q8round 0.000717 diff 0.000045
+  q3_image_text/d4     fp32 0.000801 q8round 0.000747 diff 0.000054
+  q4_mixed/d1          fp32 0.308866 q8round 0.300863 diff 0.008003
+  q4_mixed/d2          fp32 0.073612 q8round 0.072685 diff 0.000927
+  q4_mixed/d3          fp32 0.006057 q8round 0.005902 diff 0.000155
+  q4_mixed/d4          fp32 0.000141 q8round 0.000137 diff 0.000004
+q8round vs fp32: 16 pairs, max 0.011729 mean 0.002820; order 0 wrong of 18

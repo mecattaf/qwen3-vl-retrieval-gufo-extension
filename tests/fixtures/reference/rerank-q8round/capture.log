@@ -1,0 +1,41 @@
+Using `use_fast=True` but `torchvision` is not available. Falling back to the slow image processor.
+built 16 rerank inputs in 0.3s
+  q1_text_text/d1                    tier A tokens   108 grids -          images -
+  q1_text_text/d2                    tier A tokens   100 grids -          images -
+  q1_text_text/d3                    tier A tokens    96 grids -          images -
+  q1_text_text/d4                    tier A tokens    95 grids -          images -
+  q2_text_image/d1                   tier B tokens   267 grids 24x32      images 500x375->512x384
+  q2_text_image/d2                   tier B tokens    81 grids 4x6        images 96x64->96x64
+  q2_text_image/d3                   tier B tokens   375 grids 30x40      images 640x480->640x480
+  q2_text_image/d4                   tier B tokens    81 grids 4x6        images 50x40->96x64
+  q3_image_text/d1                   tier A tokens   130 grids 14x14      images 224x224->224x224
+  q3_image_text/d2                   tier A tokens   131 grids 14x14      images 224x224->224x224
+  q3_image_text/d3                   tier A tokens   126 grids 14x14      images 224x224->224x224
+  q3_image_text/d4                   tier A tokens   127 grids 14x14      images 224x224->224x224
+  q4_mixed/d1                        tier A tokens   385 grids 30x40      images 640x480->640x480
+  q4_mixed/d2                        tier A tokens   686 grids 30x40,30x40 images 640x480->640x480,640x480->640x480
+  q4_mixed/d3                        tier A tokens   441 grids 30x40,16x16 images 640x480->640x480,256x256->256x256
+  q4_mixed/d4                        tier A tokens   386 grids 30x40      images 640x480->640x480
+`torch_dtype` is deprecated! Use `dtype` instead!
+Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards:  25%|██▌       | 1/4 [00:01<00:04,  1.37s/it]Loading checkpoint shards:  50%|█████     | 2/4 [00:02<00:02,  1.30s/it]Loading checkpoint shards:  75%|███████▌  | 3/4 [00:03<00:01,  1.27s/it]Loading checkpoint shards: 100%|██████████| 4/4 [00:04<00:00,  1.11it/s]Loading checkpoint shards: 100%|██████████| 4/4 [00:04<00:00,  1.05s/it]
+q8_0 rounded 252 text linears (36 layers x 7)
+loaded <weights>/Qwen3-VL-Reranker-8B in 70.7s
+[1/16] q1_text_text/d1 tokens 108 score 0.6975 2.7s
+[2/16] q1_text_text/d2 tokens 100 score 0.0517 2.4s
+[3/16] q1_text_text/d3 tokens 96 score 0.0001 2.3s
+[4/16] q1_text_text/d4 tokens 95 score 0.0001 2.3s
+[5/16] q2_text_image/d1 tokens 267 score 0.4334 6.4s
+[6/16] q2_text_image/d2 tokens 81 score 0.0053 1.8s
+[7/16] q2_text_image/d3 tokens 375 score 0.0011 9.2s
+[8/16] q2_text_image/d4 tokens 81 score 0.0104 1.4s
+[9/16] q3_image_text/d1 tokens 130 score 0.7782 3.4s
+[10/16] q3_image_text/d2 tokens 131 score 0.2034 3.5s
+[11/16] q3_image_text/d3 tokens 126 score 0.0007 3.4s
+[12/16] q3_image_text/d4 tokens 127 score 0.0007 3.3s
+[13/16] q4_mixed/d1 tokens 385 score 0.3009 8.8s
+[14/16] q4_mixed/d2 tokens 686 score 0.0727 16.1s
+[15/16] q4_mixed/d3 tokens 441 score 0.0059 10.9s
+[16/16] q4_mixed/d4 tokens 386 score 0.0001 9.1s
+ACCEPTANCE {"scores_in_open_unit_interval": true, "per_query": {"q1_text_text": {"min_relevant": 0.05169231444597244, "max_irrelevant": 0.00012470342335291207, "separated": true}, "q2_text_image": {"min_relevant": 0.4333694577217102, "max_irrelevant": 0.010441523045301437, "separated": true}, "q3_image_text": {"min_relevant": 0.20340505242347717, "max_irrelevant": 0.000746740959584713, "separated": true}, "q4_mixed": {"min_relevant": 0.07268489897251129, "max_irrelevant": 0.005902014207094908, "separated": true}}, "text_text_ordered": true, "pass": true}
+wall 165.7 s, max RSS 35.66 GiB
+capture rc=0

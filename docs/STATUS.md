@@ -42,12 +42,13 @@ option, and its measured results (rows above) are the ones of the 0.1.0 build.
 | Q8_0 staging of the 252 text linears, `Runtime::MatmulQ8`, scratch | `src/engine/**` | yes | yes | tensor list only (`weights`: 252, none under `model.visual.`) | not run |
 | `--qwen3-vl-weights` for both providers, per-model `kQ8Offered` / `kQ8Default` (all `true`), `-q8` ids | `src/config.*`, `src/embedding/runner.*`, `src/rerank/runner.*`, `*/provider.cpp`, `extension.json`, `models.lock.json` | yes | yes | yes (`config`, `embedding_runner`, `rerank_runner`) | not run (`gufo serve` with the option) |
 | `--weights q8_0\|bf16` on the golden and smoke tests | `tests/*_golden_hip_test.cpp`, `tests/engine_smoke_hip_test.cpp` | yes | yes | no (device tests) | not run |
-| FP32 reference with Q8_0 rounding (diagnostic) | `tools/reference/capture.py --q8-text-linears`, `q8_round.py` | yes | n/a | the numpy rounding is tested through `q8_quantize` | not run: see "Diagnostic" below |
+| FP32 reference with Q8_0 rounding (diagnostic) | `tools/reference/capture.py --q8-text-linears`, `q8_round.py` | yes | n/a | the numpy rounding is tested through `q8_quantize` | embedding: cpu-measured; reranker: see "Diagnostic" below; no device run |
 | Device payloads and report tool | `tools/kit/q3vl-q8-*.sh`, `tools/kit/q3vl_q8_report.py` | yes | n/a (`bash -n`; the report tool ran on the 0.1.0 logs) | n/a | not run |
 | Gates and the default rule | `docs/QUALITY.md` | written before any result | n/a | n/a | not run |
 
-Diagnostic (FP32 official code with Q8_0-rounded text linears, `q8round`): see `tests/fixtures/reference/` for
-`embedding-q8round` and `rerank-q8round`; the line below says which of them exist. Status: DIAGNOSTIC_STATUS.
+Diagnostic (FP32 official code with Q8_0-rounded text linears, `q8round`, CPU only): **embedding: run, cpu-measured**
+(24 cases: min 0.999005, mean 0.999505 against the FP32 reference; `tests/fixtures/reference/embedding-q8round/`).
+Reranker: **run, cpu-measured** (16 pairs: max score difference 0.011729, mean 0.002820, order kept) (`tests/fixtures/reference/rerank-q8round/`). Diagnostics, not gates.
 
 Not run: everything on a device (ops test, both goldens, both serves, the BF16 side-by-side, the by-URL smoke of the
 0.2.0 tag); the memory, load and speed of Q8_0; the engine smoke test with `--weights q8_0`.

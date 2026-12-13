@@ -100,14 +100,14 @@ Nothing below has run. The BF16 figures of 0.1.0 stand beside every row (they ar
 | Embedding cosine, text min / images min | not run | 0.999786 / 0.998624 |
 | Embedding cosine, mean over 24 | not run | 0.999560 |
 | Embedding gate that decides | not run | G-emb as filed: passes |
-| Embedding Q8-rounded official code vs FP32 (diagnostic) | not run | n/a |
+| Embedding Q8-rounded official code vs FP32 (diagnostic, CPU, no device) | min 0.999005, mean 0.999505 (text min 0.999542, images min 0.999220, mixed min 0.999005) | n/a (the official code in BF16: min 0.996975, mean 0.999398) |
 | Embedding resident weights | not run (estimate, assumed: about 9.8 GB) | 16,289,587,680 B |
 | Embedding peak GTT | not run | 15.50 GiB |
 | Embedding load / speed | not run (expected slower than BF16) | 275.0 s cold, 4.0 s page cache; 950.1 tokens/s (under CPU load) |
 | Reranker score difference, max / mean | not run | 0.011601 / 0.002409 |
 | Reranker order, pairs wrong | not run | 0 of 18 |
 | Reranker gate that decides | not run | G-rr: passes |
-| Reranker Q8-rounded official code vs FP32 (diagnostic) | not run | n/a |
+| Reranker Q8-rounded official code vs FP32 (diagnostic, CPU, no device) | max 0.011729, mean 0.002820, order 0 of 18 wrong | n/a |
 | Reranker resident weights | not run (estimate, assumed: about 9.8 GB) | 16,289,587,680 B |
 | Reranker peak GTT | not run | 15.65 GiB |
 | Reranker load / speed | not run (expected slower than BF16) | 4.0 s page cache; 971.4 tokens/s (under CPU load) |

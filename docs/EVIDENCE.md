@@ -46,8 +46,8 @@ Filled by the hardware unit after each job (kit output directory, head, result).
 | `q3vl-q8-gpu-rr-<UTC>` (`rr-golden-q8/`) | | reranker golden, 16 pairs, `--weights q8_0` | not run |
 | `q3vl-q8-gpu-rr-<UTC>` (`rr-serve-q8/`) | | `gufo serve rerank --qwen3-vl-weights q8_0`, `/v1/models` shows `qwen3-vl-reranker-8b-q8`, `q3vl_rerank_check.py` | not run |
 | `q3vl-q8-gpu-rr-<UTC>` (`rr-golden-bf16/`) | | reranker golden, `--weights bf16`, same job | not run |
-| `q3vl-q8-ref-emb-<UTC>` (cpu lane) | tools | official code in FP32 with Q8_0-rounded text linears, 24 cases (diagnostic) | REF_EMB_STATUS |
-| `q3vl-q8-ref-rr-<UTC>` (cpu lane) | tools | the same, 16 pairs (diagnostic) | REF_RR_STATUS |
+| `q3vl-q8-ref-emb-20261213T075735Z` (cpu lane) | tools | official code in FP32 with Q8_0-rounded text linears, 24 cases (diagnostic) | cpu lane, 2026-12-13, 574 s: min 0.999005, mean 0.999505 against the FP32 reference (text min 0.999542, images min 0.999220, mixed min 0.999005); results in `tests/fixtures/reference/embedding-q8round/` |
+| `q3vl-q8-ref-rr-20261213T080011Z` (cpu lane) | tools | the same, 16 pairs (diagnostic) | cpu lane, 2026-12-13, 166 s: max score difference 0.011729, mean 0.002820 against the FP32 reference, 0 of 18 ordered pairs wrong; results in `tests/fixtures/reference/rerank-q8round/` |
 | `q3vl-url-smoke-q8-<UTC>` | tag | by-URL install of the 0.2.0 tag into an empty store; default weights; one request each | not run |
 
 ## Not run on the device

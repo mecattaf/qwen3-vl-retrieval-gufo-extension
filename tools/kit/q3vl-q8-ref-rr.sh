@@ -38,7 +38,7 @@ sys.exit(rc)
   --out "$OUT/q8round-rerank" > "$OUT/capture.log" 2>&1
 rc=$?
 echo "capture rc=$rc" >> "$OUT/capture.log"
-"$PY" -I "$E/tools/kit/q3vl_q8_report.py" rerank-diag --ref "$E/tests/fixtures/reference/rerank" --q8round "$OUT/q8round-rerank" > "$OUT/compare.txt" 2>&1
+"$PY" -I "$E/tools/kit/q3vl_q8_report.py" rr-diag --ref "$E/tests/fixtures/reference/rerank" --q8round "$OUT/q8round-rerank" > "$OUT/compare.txt" 2>&1
 cat "$OUT/compare.txt"
 tail -3 "$OUT/capture.log"
 exit 0
