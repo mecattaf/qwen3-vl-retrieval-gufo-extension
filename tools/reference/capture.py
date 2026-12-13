@@ -17,7 +17,7 @@ Modes:
   --dry       builds all inputs with only the small files (config, tokenizer, templates):
               prints token counts and grids, checks internal consistency, loads no weights.
 
-Run with the transformers 4.57.1 environment, python -I, e.g. (compute-host):
+Run with the transformers 4.57.1 environment, python -I, e.g. (on <build-host>):
   python -I tools/reference/capture.py embedding --model <weights dir> --out tests/fixtures/reference/embedding
 
 Outputs (--out): reference.json, embeddings.f32 (embedding only, N x 4096 float32 little endian),
@@ -322,7 +322,7 @@ def check_dry(mode, entries):
 
 
 def load_processor(path, padding_side):
-    """Qwen3VLProcessor. Without torchvision (the compute-host reference venv has none) the video processor
+    """Qwen3VLProcessor. Without torchvision (the reference venv on <build-host> has none) the video processor
     cannot load, so the processor is assembled from the slow image processor (same maths with
     do_resize=False) and the tokenizer; videos are not used by any case."""
     from transformers import Qwen3VLProcessor

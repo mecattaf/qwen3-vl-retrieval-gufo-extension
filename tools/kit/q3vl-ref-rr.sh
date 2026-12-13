@@ -5,7 +5,7 @@
 # the GPU is hidden. $1 = kit output dir. Staged repo: $W/qwen3-vl-retrieval.ref/repo
 # (rsync of the ref branch). Results: $1/ref-rerank/, copied to $W/qwen3-vl-retrieval.ref/result-rerank/.
 #   W=/var/tmp/extension-tests; KIT=$W/gpu-kit
-#   remote-exec compute-host --cwd $W -- runtime-test --allow-gpu /dev/dri/renderD128 -- \
+#   (on <build-host>) runtime-test --allow-gpu /dev/dri/renderD128 -- \
 #     env WAIT=3600 bash --noprofile --norc $KIT/gpu_job.sh q3vl-ref-rr $KIT/payloads/q3vl-ref-rr.sh 3000 44
 set -u
 OUT=$1
