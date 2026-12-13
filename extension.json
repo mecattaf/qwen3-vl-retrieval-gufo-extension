@@ -90,6 +90,18 @@
         "testing"
       ],
       "role": "test"
+    },
+    "qwen3_vl_retrieval_text_tokenizer_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "qwen3_vl_retrieval_text_prompt_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
     }
   },
   "models": [
@@ -179,6 +191,16 @@
     {
       "target": "qwen3_vl_retrieval_engine_smoke_hip_test",
       "ctest": "qwen3_vl_retrieval.engine_smoke"
+    },
+    {
+      "target": "qwen3_vl_retrieval_text_tokenizer_test",
+      "ctest": "qwen3_vl_retrieval.text_tokenizer",
+      "check_pr": true
+    },
+    {
+      "target": "qwen3_vl_retrieval_text_prompt_test",
+      "ctest": "qwen3_vl_retrieval.text_prompt",
+      "check_pr": true
     }
   ],
   "test_labels": [
