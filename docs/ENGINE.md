@@ -88,15 +88,27 @@ accumulates in FP32. Each runtime operator rounds its output to BF16 once
 | Linear with bias (vision qkv, proj, fc1, fc2, mergers) | FP32 accumulation plus bias, one rounding (`addmm` order) |
 | Linear without bias (text) | packed WMMA kernel for q/o/gate/up/down, hipBLASLt (or hipBLAS) for k/v; FP32 accumulation, one rounding |
 | Position embedding | bilinear weights in FP32 from `py * 47 / (h - 1)`, four BF16 table rows summed in FP32, rounded, then added to the patch embedding and rounded |
-| LayerNorm (vision, mergers) | FP32 mean and variance (fixed reduction tree), one rounding after weight and bias |
+| LayerNorm (vision, mergers) | reads the FP32 vision residual stream; FP32 mean and variance (fixed reduction tree), one rounding after weight and bias |
 | RMSNorm (text input/post-attention, q_norm, k_norm) | FP32; the normalised value rounds to BF16 **before** the weight multiply, then rounds again (PyTorch `weight * x.to(bf16)`) |
 | Vision rotary (mode 1) | FP32 cos/sin and FP32 rotation, one rounding |
 | Text rotary (mode 2) | cos and sin rounded to BF16, each product rounded, then the sum rounded (PyTorch BF16 `q * cos + rotate_half(q) * sin`) |
 | Attention, long rows (text, >= 512 keys and >= 128 queries) | fused WMMA kernel: BF16 QK products in FP32, online FP32 softmax, FP32 PV with BF16 V, one rounding |
 | Attention, otherwise (vision, short text) | hipBLASLt/hipBLAS FP32 scores, FP32 softmax and probabilities, FP32 PV, one rounding |
 | GELU tanh (vision MLP), GELU erf (mergers), SwiGLU | FP32 from BF16 inputs; SiLU rounds before the multiply (`SiluBf16`) |
-| Residual add, DeepStack add | FP32 sum of two BF16 values, one rounding |
+| Residual add, vision tower | the stream is FP32: each block adds its BF16 attention and MLP outputs in FP32 with no rounding (a deliberate departure from PyTorch BF16, see below) |
+| Residual add (text), DeepStack add | FP32 sum of two BF16 values, one rounding |
 | Final RMSNorm | host, FP32 (double accumulation of the mean square) on the BF16 last row; no BF16 rounding |
+
+### Why the vision residual stream is FP32
+
+The donor rounds the vision residual stream to BF16 after every add, as PyTorch does in BF16. The last vision
+blocks carry activations above 1e4 in a few channels (13803 in channel 514 after block 26 for the 448x320 fixture),
+and the merged image features then lose agreement with the FP32 reference: the first device run measured
+`vision.output` at cosine 0.998 and image embeddings at 0.9976 to 0.9995 (gate 0.999). The official model code in
+BF16 behaves the same or worse (vision tower only, CPU: 0.9909 to 0.9998 on the eight fixture images; with an FP32
+residual stream 0.9960 to 0.9999). The engine therefore keeps the stream in FP32 (`Runtime::ToFloat`, `AddFloat`,
+`NormalizeFloat`); everything inside a block and the mergers' linear layers stay BF16. Cost: one FP32 copy of the
+stream, 4.6 KB per patch. `docs/QUALITY.md` has the device numbers before and after.
 
 ## Memory plan
 
