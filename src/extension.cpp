@@ -4,23 +4,14 @@
 #include <gufo/ext/embeddings.hpp>
 #include <gufo/ext/registry.hpp>
 
-#include <map>
-#include <string>
-#include <string_view>
-
-namespace {
-
-// Replaced by the real probe (src/probe.hpp) in the next commit.
-bool ProbeStub(std::string_view /*model_root*/) noexcept { return false; }
-
-}  // namespace
+#include "src/probe.hpp"
 
 void qwen3_vl_retrieval_register(gufo::ext::Registry& registry) {
 #if !defined(ENGINE_ENABLE_HIP)
   registry.AddEmbeddingProvider({
       .id = "qwen3-vl-embedding",
-      .probe = &ProbeStub,
-      .resolve = nullptr,
+      .probe = &qwen3_vl_retrieval::ProbeEmbedding,
+      .resolve = &qwen3_vl_retrieval::ResolveEmbedding,
       .create = nullptr,
       .create_with_options = nullptr,
   });

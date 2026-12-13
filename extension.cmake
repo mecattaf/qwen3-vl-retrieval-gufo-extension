@@ -10,9 +10,13 @@
 gufo_extension_target(
   NAME gufo_qwen3_vl_retrieval
   SOURCES
+    src/config.cpp
+    src/probe.cpp
+    src/weights.cpp
     src/extension.cpp
   LINK_LIBRARIES
     gufo_ext_runtime
+    gufo_ext_core
     Threads::Threads
 )
 
@@ -148,6 +152,10 @@ function(_qwen3_vl_retrieval_gpu_test name source label)
       RUN_SERIAL TRUE)
   endif()
 endfunction()
+
+_qwen3_vl_retrieval_cpu_test(qwen3_vl_retrieval_config_test tests/config_test.cpp config)
+_qwen3_vl_retrieval_cpu_test(qwen3_vl_retrieval_probe_test tests/probe_test.cpp probe)
+_qwen3_vl_retrieval_cpu_test(qwen3_vl_retrieval_weights_test tests/weights_test.cpp weights)
 
 # Work-area fragments (engine, text, image, embedding, rerank). Each adds its
 # own sources and tests to the targets above and is optional here.
