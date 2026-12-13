@@ -32,6 +32,16 @@ def rank(name):
         return len(ORDER)
 
 
+def tap_path(base, case, name):
+    """<base>/<case>/<name>.f32; a rerank pair id has a slash (q1_text_text/d1): the reference tool writes the
+    directory with the slash replaced by an underscore, the golden test keeps the slash. Both are tried."""
+    for directory in (case, case.replace("/", "_")):
+        path = base / directory / f"{name}.f32"
+        if path.exists():
+            return path
+    return base / case / f"{name}.f32"
+
+
 def load_engine(path):
     rows_cols = Path(str(path)[:-4] + ".shape").read_text().split()
     data = np.fromfile(path, dtype="<f4")
@@ -55,8 +65,8 @@ def main():
             continue
         first = None
         for name in sorted(summary[case], key=rank):
-            ref_path = args.reference / case / f"{name}.f32"
-            eng_path = args.engine / case / f"{name}.f32"
+            ref_path = tap_path(args.reference, case, name)
+            eng_path = tap_path(args.engine, case, name)
             if not ref_path.exists() or not eng_path.exists():
                 print(f"   {name:32s} missing ({'reference' if not ref_path.exists() else 'engine'})")
                 continue

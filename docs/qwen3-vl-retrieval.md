@@ -42,9 +42,9 @@ An image part is `<|vision_start|>` followed by one `<|image_pad|>` per merged v
 | `truncate` | a longer input is cut to 8192 tokens, keeping the head and the closing token; never through an image: an input whose cut would touch an image is refused |
 | `image_soft_tokens` / `mm_processor_kwargs.max_soft_tokens` | a value other than the host default (280) lowers the image bound for that request; it never raises it |
 
-Statuses: `input_too_long` (with the index of the input), `invalid_input` (an unreadable or refused image, more
-than 32 images, an engine refusal), `invalid_audio_input`, `invalid_video_input` (audio and video parts are not
-supported), `cancelled`, `device_lost` (a HIP failure; only a server restart recovers it), `failed` (engine out of
+Statuses (the host's status codes): `kInputTooLong` (with the index of the input), `kInvalidInput` (an unreadable or refused image, more
+than 32 images, an engine refusal), `kInvalidAudioInput`, `kInvalidVideoInput` (audio and video parts are not
+supported), `kCancelled`, `kDeviceLost` (a HIP failure; only a server restart recovers it), `kFailed` (engine out of
 memory, non-finite output; the service stays up). `usage` counts the tokens of the sequences; `queue_ms` reports
 the wait for the forward lock.
 
@@ -76,7 +76,7 @@ query or document is `NULL`. The score is `sigmoid((w_yes - w_no) . h)` where `h
 after the final norm and the two rows are those of `lm_head.weight` for token ids 9693 and 2152 (read on the host;
 the 1.2 GB head is not uploaded). The query's images come first in a pair's sequence. A pair that exceeds 8192
 tokens is cut as the script does (all but the last 5 tokens, keeping every special token) with `truncate`, refused
-as `input_too_long` without it. There is no per-request image knob. Audio and video parts are `unsupported_input`.
+as `kInputTooLong` without it. There is no per-request image knob. Audio and video parts are `kUnsupportedInput`.
 
 ## Decisions on what the host contract does not cover
 
