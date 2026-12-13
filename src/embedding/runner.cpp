@@ -1,3 +1,4 @@
+#include "src/config.hpp"
 #include "src/embedding/runner.hpp"
 
 #include <algorithm>
@@ -122,6 +123,7 @@ bool ReadCheckpointPrompts(const std::filesystem::path& model_dir,
 bool SettingsFromOptions(const ext::ParsedOptions& options,
                          const CheckpointPrompts& prompts, Settings* out,
                          std::string* error) {
+  std::string why;
   Settings settings;
   settings.instruction = prompts.default_instruction;
   settings.checkpoint_prompts = prompts.values;
@@ -148,6 +150,13 @@ bool SettingsFromOptions(const ext::ParsedOptions& options,
       return false;
     }
     settings.max_image_tokens = static_cast<std::uint32_t>(*value);
+  }
+  const std::string* weights =
+      ext::FindOption<std::string>(options, kWeightsOption);
+  if (!ResolveWeights(weights, kEmbeddingQ8Offered, kEmbeddingQ8Default,
+                      &settings.weights_q8, &why)) {
+    SetError(error, why);
+    return false;
   }
   *out = std::move(settings);
   return true;

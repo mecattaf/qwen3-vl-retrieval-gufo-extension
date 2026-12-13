@@ -23,7 +23,7 @@ namespace qwen3_vl_retrieval {
 /// Pixels per merged vision token side: patch 16 times merge 2.
 inline constexpr int kImageFactor = 32;
 /// Side of one patch in pixels.
-inline constexpr int kPatchSize = 16;
+inline constexpr int kImagePatchSize = 16;
 /// Lower pixel bound of the processor config (`size.shortest_edge`).
 inline constexpr std::int64_t kMinImagePixels = 4096;
 /// Upper pixel bound: the embedding checkpoint's 1800 merged tokens.

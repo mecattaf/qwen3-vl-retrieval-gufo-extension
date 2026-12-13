@@ -34,6 +34,10 @@ struct EngineOptions {
   /// Freed device temporaries kept for reuse between requests; the rest
   /// returns to HIP after each request.
   std::size_t cache_bytes{std::size_t{2} << 30};
+  /// Run the 36 text layers' seven linear kinds on Q8_0 weights made at load
+  /// from the BF16 safetensors (see engine::IsQ8TextLinear). The vision tower,
+  /// the embedding table, the norms and the heads keep their stored precision.
+  bool weights_q8{false};
 };
 
 struct EncodeOutput {

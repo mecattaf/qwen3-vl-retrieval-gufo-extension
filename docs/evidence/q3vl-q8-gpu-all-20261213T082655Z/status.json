@@ -1,0 +1,10 @@
+{
+ "step": "q3vl-q8-gpu-all",
+ "rc": 1,
+ "started": "2026-12-13T08:26:55Z",
+ "ended": "2026-12-13T08:33:47Z",
+ "peak_gtt": 17327321088,
+ "min_avail_kib": 110929964,
+ "contention": false,
+ "note": "payload finished"
+}

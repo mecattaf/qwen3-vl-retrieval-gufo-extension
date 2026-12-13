@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "qwen3_vl_retrieval",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "api_version": ">= 0.3.76",
   "entry": "qwen3_vl_retrieval_register",
   "registration_target": "gufo_qwen3_vl_retrieval",
@@ -18,7 +18,8 @@
       ],
       "model_ids": [
         "qwen3-vl-embedding-8b",
-        "Qwen3-VL-Embedding-8B"
+        "Qwen3-VL-Embedding-8B",
+        "qwen3-vl-embedding-8b-q8"
       ],
       "target": "gufo_qwen3_vl_retrieval_hip",
       "entry": "qwen3_vl_retrieval_embedding_provider_register"
@@ -31,7 +32,8 @@
       ],
       "model_ids": [
         "qwen3-vl-reranker-8b",
-        "Qwen3-VL-Reranker-8B"
+        "Qwen3-VL-Reranker-8B",
+        "qwen3-vl-reranker-8b-q8"
       ],
       "target": "gufo_qwen3_vl_retrieval_hip",
       "entry": "qwen3_vl_retrieval_reranker_provider_register"
@@ -61,6 +63,19 @@
         "qwen3-vl-reranker"
       ],
       "help": "Upper bound on the merged vision tokens of one image (default: the checkpoint's own bound, 1800 for the embedding and 1280 for the reranker)"
+    },
+    {
+      "name": "--qwen3-vl-weights",
+      "type": "string",
+      "commands": [
+        "serve embedding",
+        "serve rerank"
+      ],
+      "providers": [
+        "qwen3-vl-embedding",
+        "qwen3-vl-reranker"
+      ],
+      "help": "Weights of the text trunk: q8_0 (the official BF16 weights quantized to Q8_0 at load; 9.78 GB resident instead of 16.29 GB, slower to load and to run than bf16) or bf16 (as in 0.1.0). Default: bf16 for the embedding (its Q8_0 form passed only the relaxed parity gate) and q8_0 for the reranker; see the README. A q8_0 run answers under the model id with the -q8 suffix"
     }
   ],
   "targets": {
@@ -93,6 +108,20 @@
     },
     "qwen3_vl_retrieval_engine_tables_test": {
       "requires": [
+        "linux",
+        "testing"
+      ],
+      "role": "test"
+    },
+    "qwen3_vl_retrieval_q8_quantize_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "qwen3_vl_retrieval_q8_ops_hip_test": {
+      "requires": [
+        "hip",
         "linux",
         "testing"
       ],
@@ -240,6 +269,75 @@
           ]
         }
       ]
+    },
+    {
+      "id": "qwen3-vl-embedding-8b-q8",
+      "provider": "qwen3-vl-embedding",
+      "license": "apache-2.0",
+      "description": "Qwen3-VL-Embedding-8B, official BF16 safetensors with the text-trunk linears quantized to Q8_0 at load",
+      "components": [
+        {
+          "role": "weights",
+          "option": "--model",
+          "install": "required",
+          "entry": ".",
+          "source": {
+            "hf": "Qwen/Qwen3-VL-Embedding-8B",
+            "revision": "2c4565515e0f265c6511776e7193b22c0968ddc7"
+          },
+          "include": [
+            "config.json",
+            "model-*.safetensors",
+            "model.safetensors.index.json",
+            "tokenizer.json",
+            "merges.txt",
+            "vocab.json",
+            "tokenizer_config.json",
+            "added_tokens.json",
+            "special_tokens_map.json",
+            "chat_template.jinja",
+            "preprocessor_config.json",
+            "video_preprocessor_config.json",
+            "config_sentence_transformers.json",
+            "modules.json",
+            "sentence_bert_config.json",
+            "1_Pooling/config.json"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "qwen3-vl-reranker-8b-q8",
+      "provider": "qwen3-vl-reranker",
+      "license": "apache-2.0",
+      "description": "Qwen3-VL-Reranker-8B, official BF16 safetensors with the text-trunk linears quantized to Q8_0 at load",
+      "components": [
+        {
+          "role": "weights",
+          "option": "--model",
+          "install": "required",
+          "entry": ".",
+          "source": {
+            "hf": "Qwen/Qwen3-VL-Reranker-8B",
+            "revision": "b212dc8c91a8164aef1ea2de9c1a867611e75c04"
+          },
+          "include": [
+            "config.json",
+            "model-*.safetensors",
+            "model.safetensors.index.json",
+            "tokenizer.json",
+            "merges.txt",
+            "vocab.json",
+            "tokenizer_config.json",
+            "added_tokens.json",
+            "special_tokens_map.json",
+            "chat_template.jinja",
+            "preprocessor_config.json",
+            "video_preprocessor_config.json",
+            "1_LogitScore/config.json"
+          ]
+        }
+      ]
     }
   ],
   "licenses": [
@@ -291,6 +389,15 @@
     {
       "target": "qwen3_vl_retrieval_engine_smoke_hip_test",
       "ctest": "qwen3_vl_retrieval.engine_smoke"
+    },
+    {
+      "target": "qwen3_vl_retrieval_q8_quantize_test",
+      "ctest": "qwen3_vl_retrieval.q8_quantize",
+      "check_pr": true
+    },
+    {
+      "target": "qwen3_vl_retrieval_q8_ops_hip_test",
+      "ctest": "qwen3_vl_retrieval.q8_ops"
     },
     {
       "target": "qwen3_vl_retrieval_text_tokenizer_test",

@@ -1,7 +1,7 @@
 # qwen3-vl-retrieval-gufo-extension
 
 A [Gufo](https://github.com/gufo-org/gufo) extension (`qwen3_vl_retrieval`) that serves the Qwen3-VL retrieval
-models from the official BF16 safetensors on the GPU (HIP, gfx1151, for example AMD Strix Halo). Text and image
+models from the official BF16 safetensors (optionally with the text trunk quantized to Q8_0 at load, below) on the GPU (HIP, gfx1151, for example AMD Ryzen AI Max APUs). Text and image
 inputs, one forward pass per input, no CPU provider.
 
 | Model | Served as | Command | Endpoint | Output |
@@ -9,11 +9,7 @@ inputs, one forward pass per input, no CPU provider.
 | [Qwen3-VL-Embedding-8B](https://huggingface.co/Qwen/Qwen3-VL-Embedding-8B) | `qwen3-vl-embedding-8b` | `gufo serve embedding` | `POST /v1/embeddings` | 4096-wide, L2-normalised vector: the last token's hidden state after the final norm |
 | [Qwen3-VL-Reranker-8B](https://huggingface.co/Qwen/Qwen3-VL-Reranker-8B) | `qwen3-vl-reranker-8b` | `gufo serve rerank` | `POST /v1/rerank` | one relevance score in (0, 1) per document: sigmoid of the yes/no logit difference |
 
-This branch (`rerank`) is `main` plus the reranker provider (`docs/RERANK.md`). `main` carries the embedding
-provider alone and is fileable without the reranker; the reranker joins it once it has been measured on the
-device (see `docs/STATUS.md`).
-
-**Status: measured on gfx1151 (2026-12-13).** Both models load (15.17 GiB of BF16 weights) and serve through
+**Status of the BF16 weights (0.1.0), measured on gfx1151 (2026-12-13).** Both models load (15.17 GiB of BF16 weights) and serve through
 `gufo serve`. Against an FP32 reference captured with the official model code: the reranker's scores are within
 0.0116 of the reference on 16 pairs, in the reference order; the embedding's text inputs reach cosine 0.99979 or more
 and its image inputs 0.99862 or more (mean 0.99956 over 24 cases), closer to the FP32 reference than the official
@@ -31,6 +27,34 @@ gufo model install qwen3-vl-embedding-8b
 
 or download `Qwen/Qwen3-VL-Embedding-8B` yourself (revision `2c4565515e0f265c6511776e7193b22c0968ddc7`) and pass
 the directory to `--model`.
+
+## Q8_0 (0.2.0)
+
+`--qwen3-vl-weights q8_0|bf16` (both `serve embedding` and `serve rerank`) selects the weights of the text trunk.
+
+- **Official weights, quantized at load; no third-party file.** With `q8_0` the 252 text-trunk linear weights
+  (`q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj`, `down_proj` of the 36 layers) are converted to GGUF
+  Q8_0 blocks while loading the same official BF16 safetensors, one tensor at a time. The token embedding table, all
+  norms, the whole vision tower with its FP32 residual stream, and the reranker head stay BF16.
+- **Ids.** A Q8_0 run answers as `qwen3-vl-embedding-8b-q8` / `qwen3-vl-reranker-8b-q8`; `bf16` answers under the
+  0.1.0 ids `qwen3-vl-embedding-8b` / `qwen3-vl-reranker-8b`.
+- **Defaults (decided on the device by the rule in `docs/QUALITY.md`, no gate moved).** A model's Q8_0 form is the
+  default only if it passed its filed parity gate; if it passed only the pre-declared relaxation it is opt-in.
+  - **Embedding: BF16 by default, Q8_0 opt-in.** Q8_0 scored cosine min 0.998066, mean 0.999073 over the 24 reference
+    cases (text min 0.999382): the filed gate's mean (0.9995) fails, the relaxation (mean >= 0.999, text min >= 0.998,
+    images min >= 0.997) passes. BF16 scores min 0.998624, mean 0.999560. The gap is the Q8_0 rounding itself added to
+    the BF16 error, case by case.
+  - **Reranker: Q8_0 by default.** Q8_0 is within 0.019824 of the FP32 reference scores on all 16 pairs (limit 0.02;
+    BF16: 0.011601), reference order kept. `--qwen3-vl-weights bf16` gives the 0.1.0 behaviour.
+  Any other value is an error naming `q8_0` and `bf16`.
+- **Slower than BF16; the gain is memory** (measured on gfx1151, same job): 9.78 GB of resident weights instead of
+  16.29 GB, peak GTT about 10.6 to 10.9 GiB instead of 15.7 to 16.1 GiB; 610 instead of 967 tokens/s (embedding set) and
+  700 instead of 976 tokens/s (reranker set); the load takes about 1 s longer (2.6 s of quantization on the host). See
+  `docs/QUALITY.md` ("Q8_0 results").
+
+```
+gufo serve embedding --model <Qwen3-VL-Embedding-8B directory> --qwen3-vl-weights q8_0 --served-model-name qwen3-vl-embedding-8b-q8
+```
 
 ## Build and install
 
@@ -64,7 +88,7 @@ curl -s http://127.0.0.1:8000/v1/embeddings -H 'Content-Type: application/json' 
     {"type": "text", "text": "A house under a blue sky."}]}]}'
 ```
 
-Options (`--qwen3-vl-instruction`, `--qwen3-vl-max-image-tokens`) and the request fields that work are in
+Options (`--qwen3-vl-instruction`, `--qwen3-vl-max-image-tokens`, `--qwen3-vl-weights`) and the request fields that work are in
 `docs/qwen3-vl-retrieval.md`. The reranker (`gufo model install qwen3-vl-reranker-8b` fetches its weights, about
 17.5 GB):
 

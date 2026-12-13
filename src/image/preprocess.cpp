@@ -271,8 +271,8 @@ bool Patchify(std::span<const std::uint8_t> rgb, int width, int height,
     SetError(error, "RGB buffer does not match the image size");
     return false;
   }
-  const int grid_h = height / kPatchSize;
-  const int grid_w = width / kPatchSize;
+  const int grid_h = height / kImagePatchSize;
+  const int grid_w = width / kImagePatchSize;
   const auto& table = NormalizeTable();
   out->grid_h = static_cast<std::uint32_t>(grid_h);
   out->grid_w = static_cast<std::uint32_t>(grid_w);
@@ -284,14 +284,14 @@ bool Patchify(std::span<const std::uint8_t> rgb, int width, int height,
     const int px = (block % blocks_per_row) * 2 + token % 2;
     float* row = &out->patches[static_cast<std::size_t>(token) * kPatchFloats];
     for (int c = 0; c < 3; ++c) {
-      for (int y = 0; y < kPatchSize; ++y) {
+      for (int y = 0; y < kImagePatchSize; ++y) {
         const std::uint8_t* src =
-            &rgb[(static_cast<std::size_t>(py * kPatchSize + y) * width +
-                  static_cast<std::size_t>(px) * kPatchSize) * 3 +
+            &rgb[(static_cast<std::size_t>(py * kImagePatchSize + y) * width +
+                  static_cast<std::size_t>(px) * kImagePatchSize) * 3 +
                  static_cast<std::size_t>(c)];
-        float* first = row + (static_cast<std::size_t>(c) * 2 * kPatchSize + y) * kPatchSize;
-        float* second = first + static_cast<std::size_t>(kPatchSize) * kPatchSize;
-        for (int x = 0; x < kPatchSize; ++x) {
+        float* first = row + (static_cast<std::size_t>(c) * 2 * kImagePatchSize + y) * kImagePatchSize;
+        float* second = first + static_cast<std::size_t>(kImagePatchSize) * kImagePatchSize;
+        for (int x = 0; x < kImagePatchSize; ++x) {
           const float value = table[src[static_cast<std::size_t>(x) * 3]];
           first[x] = value;
           second[x] = value;

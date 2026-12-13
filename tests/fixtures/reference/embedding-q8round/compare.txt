@@ -1,0 +1,29 @@
+a: dtype float32  b: dtype float32
+t01_cat                  cosine 0.999668
+t02_kitten               cosine 0.999576
+t03_markets              cosine 0.999542
+t04_multilingual         cosine 0.999595
+t05_zh                   cosine 0.999596
+t06_ja                   cosine 0.999758
+t07_long                 cosine 0.999704
+t08_instr_period         cosine 0.999747
+t09_instr_nopunct        cosine 0.999727
+t10_instr_excl           cosine 0.999728
+t11_instr_q              cosine 0.999842
+t12_emoji                cosine 0.999797
+i01_grad_224x224         cosine 0.999477
+i02_shapes_448x320       cosine 0.999370
+i03_checker_96x64        cosine 0.999493
+i04_text_640x480         cosine 0.999329
+i05_alpha_256x256        cosine 0.999370
+i06_scene_500x375        cosine 0.999220
+i07_stripes_1000x667     cosine 0.999463
+i08_tiny_50x40           cosine 0.999522
+m01_grad_text            cosine 0.999130
+m02_shapes_text          cosine 0.999117
+m03_report_instr         cosine 0.999349
+m04_scene_text           cosine 0.999005
+all  : 24 cases, min 0.999005 mean 0.999505
+text : 12 cases, min 0.999542 mean 0.999690
+image: 8 cases, min 0.999220 mean 0.999406
+mixed: 4 cases, min 0.999005 mean 0.999150

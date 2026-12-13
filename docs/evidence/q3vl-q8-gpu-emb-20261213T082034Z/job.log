@@ -1,0 +1,57 @@
+job q3vl-q8-gpu-emb start 2026-12-13T08:20:34Z lane=gpu payload=<kit>/payloads/q3vl-q8-gpu-all.sh max=1500 need=18GiB wait=3600s
+waiting: the lane is in use (08:20:54Z)
+admitted: slot=gpu need=18GiB running cpu jobs=0GiB device share=0GiB at 08:21:35Z
+== ops 08:21:35
+ok   Trunk Dense Q8_0 n=1024 1024x4096 (relative to sum|wx|): worst 5.39042e-08 (limit 1e-05)
+ok   Trunk Dense Q8_0 n=1 12288x4096 (relative to sum|wx|): worst 1.20726e-08 (limit 1e-05)
+ok   Trunk Dense Q8_0 n=8 12288x4096 (relative to sum|wx|): worst 1.33264e-08 (limit 1e-05)
+ok   Trunk Dense Q8_0 n=31 12288x4096 (relative to sum|wx|): worst 1.53327e-08 (limit 1e-05)
+ok   Trunk Dense Q8_0 n=32 12288x4096 (relative to sum|wx|): worst 5.06352e-08 (limit 1e-05)
+ok   Trunk Dense Q8_0 n=257 12288x4096 (relative to sum|wx|): worst 3.50524e-08 (limit 1e-05)
+ok   Trunk Dense Q8_0 n=1024 12288x4096 (relative to sum|wx|): worst 4.00383e-08 (limit 1e-05)
+ok   Trunk Dense Q8_0 n=1 4096x12288 (relative to sum|wx|): worst 6.82161e-09 (limit 1e-05)
+ok   Trunk Dense Q8_0 n=8 4096x12288 (relative to sum|wx|): worst 8.4895e-09 (limit 1e-05)
+ok   Trunk Dense Q8_0 n=31 4096x12288 (relative to sum|wx|): worst 8.9154e-09 (limit 1e-05)
+ok   Trunk Dense Q8_0 n=32 4096x12288 (relative to sum|wx|): worst 1.07678e-08 (limit 1e-05)
+ok   Trunk Dense Q8_0 n=257 4096x12288 (relative to sum|wx|): worst 4.49663e-08 (limit 1e-05)
+ok   Trunk Dense Q8_0 n=1024 4096x12288 (relative to sum|wx|): worst 4.9698e-08 (limit 1e-05)
+q8_ops_hip_test: all checks passed
+ops rc=0
+ops exit=0 08:21:54
+== emb-golden-q8 08:21:54
+peak gtt_used=11652984832 bytes (10.85 GiB)
+weights: q8_0
+load: 4.8 s (engine 4.6 s), resident 9777930720 bytes (9.11 GiB), hip_free_mib=113768 hip_total_mib=131072 host_available_mib=33689 weights_mib=9324 pool_cached_mib=0 upload=streamed; quantized q8_0 (text linears) weights=q8_0 quantize_s=2.521510 q8_scratch_mib=588
+cases 24 run, 0 errors, 0 id/grid differences
+cosine min 0.998066 mean 0.999073 (gate min >= 0.9990, mean >= 0.9995)
+load 4.8 s; 324.3 ms per case; 602.0 tokens/s (4686 tokens); resident 9777930720 bytes; peak RSS	14308452 kB
+RESULT {"cases": 24, "errors": 0, "id_differences": 0, "cosine_min": 0.998066, "cosine_mean": 0.999073, "load_s": 4.8, "ms_per_case": 324.3, "tokens_per_s": 602.0, "resident_bytes": 9777930720, "weights": "q8_0", "pass": false}
+embedding_golden: FAILED
+emb-golden-q8 exit=1 08:22:08
+== emb-serve-q8 08:22:08
+peak gtt_used=11182419968 bytes (10.41 GiB)
+ready=1 after 6.1 s
+VmHWM:	14200516 kB
+VmRSS:	13150480 kB
+models lists qwen3-vl-embedding-8b-q8: 1
+VmHWM:	14200516 kB
+VmRSS:	13217064 kB
+{"name": "text", "http": 200, "ms": 431.9, "gated": true, "usage": {"prompt_tokens": 30, "total_tokens": 30}, "dims": [4096], "norms": [1.0], "cases": ["t01_cat"], "cosines": [0.999556], "pass": true}
+{"name": "image", "http": 200, "ms": 241.1, "gated": true, "usage": {"prompt_tokens": 71, "total_tokens": 71}, "dims": [4096], "norms": [1.0], "cases": ["i01_grad_224x224"], "cosines": [0.998066], "pass": true}
+{"name": "image+text", "http": 200, "ms": 150.9, "gated": true, "usage": {"prompt_tokens": 82, "total_tokens": 82}, "dims": [4096], "norms": [1.0], "cases": ["m01_grad_text"], "cosines": [0.998348], "pass": true}
+{"name": "prompt_name", "http": 200, "ms": 153.3, "gated": false, "usage": {"prompt_tokens": 30, "total_tokens": 30}, "dims": [4096], "norms": [1.0], "cosine_vs_plain": 1.0, "pass": true}
+{"name": "dimensions", "http": 200, "ms": 151.5, "gated": false, "usage": {"prompt_tokens": 30, "total_tokens": 30}, "dims": [256], "norms": [1.0], "cosine_vs_reference_prefix": 0.999605, "pass": true}
+{"name": "batch", "http": 200, "ms": 299.8, "gated": false, "usage": {"prompt_tokens": 59, "total_tokens": 59}, "dims": [4096, 4096], "norms": [1.0, 1.0], "cases": ["t01_cat", "t03_markets"], "cosines": [0.999556, 0.999439], "pass": true}
+serve_check: passed
+serve_check rc=0
+emb-serve-q8 exit=0 08:22:24
+== emb-golden-bf16 08:22:24
+peak gtt_used=17327321088 bytes (16.14 GiB)
+weights: bf16
+load: 4.5 s (engine 4.2 s), resident 16289587680 bytes (15.17 GiB), hip_free_mib=108582 hip_total_mib=131072 host_available_mib=36559 weights_mib=15534 pool_cached_mib=0 upload=streamed weights=bf16
+cases 24 run, 0 errors, 0 id/grid differences
+cosine min 0.998624 mean 0.999560 (gate min >= 0.9990, mean >= 0.9995)
+load 4.5 s; 248.3 ms per case; 786.4 tokens/s (4686 tokens); resident 16289587680 bytes; peak RSS	  813232 kB
+RESULT {"cases": 24, "errors": 0, "id_differences": 0, "cosine_min": 0.998624, "cosine_mean": 0.999560, "load_s": 4.5, "ms_per_case": 248.3, "tokens_per_s": 786.4, "resident_bytes": 16289587680, "weights": "bf16", "pass": false}
+embedding_golden: FAILED
+emb-golden-bf16 exit=1 08:22:37

@@ -22,6 +22,7 @@
 #include <utility>
 #include <vector>
 
+#include "src/config.hpp"
 #include "src/embedding/runner.hpp"
 #include "src/engine/engine.hpp"
 #include "src/text/prompt.hpp"
@@ -293,6 +294,42 @@ void TestSettings() {
                 ext::OptionValue{std::string(" \t")});
   Check(!SettingsFromOptions(blank, prompts, &settings, &error),
         "a blank instruction is refused");
+
+  // --qwen3-vl-weights: default follows the model's constant, both values,
+  // a bad value names both, and the runner reports the id it serves under.
+  {
+    Settings by_default;
+    Check(SettingsFromOptions({}, prompts, &by_default, &error), "weights default: " + error);
+    Check(by_default.weights_q8 == qwen3_vl_retrieval::kEmbeddingQ8Default,
+          "no option follows the default constant");
+    for (const bool want : {true, false}) {
+      ext::ParsedOptions weights;
+      weights.emplace(std::string(kWeightsOption),
+                      ext::OptionValue{std::string(want ? "q8_0" : "bf16")});
+      Settings chosen;
+      Check(SettingsFromOptions(weights, prompts, &chosen, &error), "weights option: " + error);
+      Check(chosen.weights_q8 == want, "the option decides the weights");
+    }
+    ext::ParsedOptions bad;
+    bad.emplace(std::string(kWeightsOption),
+                ext::OptionValue{std::string("q4_0")});
+    Settings refused;
+    Check(!SettingsFromOptions(bad, prompts, &refused, &error) &&
+              testing::Contains(error, "q8_0") &&
+              testing::Contains(error, "bf16"),
+          "a bad weights value names q8_0 and bf16: " + error);
+  }
+  {
+    Settings q8;
+    q8.weights_q8 = true;
+    Settings bf;
+    Check(Runner(nullptr, std::make_unique<StubEncoder>(), q8).ModelId() ==
+              "qwen3-vl-embedding-8b-q8",
+          "Q8 runner reports the -q8 id");
+    Check(Runner(nullptr, std::make_unique<StubEncoder>(), bf).ModelId() ==
+              "qwen3-vl-embedding-8b",
+          "BF16 runner reports the 0.1.0 id");
+  }
 }
 
 // ---- The runner (needs the tokenizer) -------------------------------------

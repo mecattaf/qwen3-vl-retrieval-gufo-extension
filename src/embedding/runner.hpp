@@ -36,6 +36,10 @@ inline constexpr std::string_view kMaxImageTokensOption =
 /// The embedding checkpoint's own bound on merged vision tokens per image
 /// (preprocessor max_pixels 1843200 = 1800 x 32 x 32).
 inline constexpr std::uint32_t kCheckpointMaxImageTokens = 1800;
+
+/// The ids a client may send as `model`: BF16 and Q8_0 weights.
+inline constexpr std::string_view kModelId = "qwen3-vl-embedding-8b";
+inline constexpr std::string_view kModelIdQ8 = "qwen3-vl-embedding-8b-q8";
 /// The smallest bound accepted: the processor's min_pixels (4096 = 4 tokens).
 inline constexpr std::uint32_t kMinImageTokens = 4;
 /// Pixels per merged vision token (32 x 32).
@@ -54,6 +58,9 @@ struct Settings {
   std::vector<std::string> checkpoint_prompts;
   /// Served bound on merged vision tokens per image.
   std::uint32_t max_image_tokens{kCheckpointMaxImageTokens};
+  /// Text-trunk linears run as Q8_0 (--qwen3-vl-weights; the default follows
+  /// kEmbeddingQ8Default).
+  bool weights_q8{false};
 };
 
 /// The checkpoint's config_sentence_transformers.json: the prompt named by
@@ -73,7 +80,9 @@ struct CheckpointPrompts {
 
 /// Settings from the provider options and the checkpoint prompts.
 /// --qwen3-vl-instruction must hold a non-blank string; without it the
-/// checkpoint's default prompt is used. --qwen3-vl-max-image-tokens must lie
+/// checkpoint's default prompt is used. --qwen3-vl-weights is q8_0 or bf16
+/// (absent: kEmbeddingQ8Default; q8_0 is refused when kEmbeddingQ8Offered is
+/// false). --qwen3-vl-max-image-tokens must lie
 /// in [kMinImageTokens, kCheckpointMaxImageTokens].
 [[nodiscard]] bool SettingsFromOptions(const gufo::ext::ParsedOptions& options,
                                        const CheckpointPrompts& prompts,
@@ -156,6 +165,11 @@ public:
       std::string* error) const;
 
   [[nodiscard]] bool device_lost() const noexcept override;
+
+  /// The id this runner serves under: the -q8 id when it runs Q8_0.
+  [[nodiscard]] std::string ModelId() const {
+    return std::string(settings_.weights_q8 ? kModelIdQ8 : kModelId);
+  }
 
   [[nodiscard]] const Settings& settings() const noexcept { return settings_; }
   [[nodiscard]] Encoder& encoder() noexcept { return *encoder_; }

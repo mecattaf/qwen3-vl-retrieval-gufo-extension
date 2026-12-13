@@ -1,4 +1,4 @@
-# Status of qwen3_vl_retrieval 0.1.0 (branch `rerank`: `main` plus the reranker)
+# Status of qwen3_vl_retrieval 0.2.0 (branch `q8`: both providers, BF16 and Q8_0 text linears)
 
 Labels: **written** (code exists), **compiled** (built with the Gufo v0.41.0 SDK, API 0.3.76, gfx1151),
 **cpu-tested** (a CPU test passes; no GPU involved), **measured** (run on the device, with numbers),
@@ -30,7 +30,31 @@ NPU or the CPU in the shipped extension).
 | Reranker provider, `--qwen3-vl-max-image-tokens` for `serve rerank` | `src/rerank/provider.*`, `cmake/rerank.cmake` | yes | yes (HIP library, SDK install route) | no (needs the device) | n/a | measured (`gufo serve rerank`, `POST /v1/rerank`) |
 | Reranker golden test (gate G-rr) and serve payloads | `tests/rerank_golden_hip_test.cpp`, `tools/kit/q3vl_rerank_check.py` | yes | yes (payloads syntax-checked; the check script ran against a stub server) | no (device test) | uses the captured files | measured: G-rr passes; the serve check passes |
 
-Device numbers, gates and what was not run: `docs/QUALITY.md` and `docs/EVIDENCE.md`.
+## What 0.2.0 adds (Q8_0 text-trunk linears): state of each piece
+
+Labels as above. Measured on gfx1151 on 2026-12-13 in two kit jobs, `q3vl-q8-gpu-emb-20261213T082034Z` (head
+`9a443ff`) and `q3vl-q8-gpu-all-20261213T082655Z` (head `e54688c`, the released code); numbers in `docs/QUALITY.md`
+("Q8_0 results"), directories in `docs/EVIDENCE.md`. The BF16 behaviour of 0.1.0 is unchanged in code outside the Q8
+branches and the option; the BF16 golden runs of both jobs reproduce the 0.1.0 parity figures exactly.
+
+| Component | Files | Written | Compiled | CPU-tested | Device |
+|---|---|---|---|---|---|
+| Q8_0 quantizer, device kernels (copied from the reranker extension, namespace `qwen3_vl_retrieval_q8`) | `src/q8/**` | yes | yes | `q8_quantize` (against the numpy twin) | measured: `q8_ops_hip_test` passes (trunk shapes at n = 1 to 1024, worst 5.4e-08 relative) |
+| Q8_0 staging of the 252 text linears, `Runtime::MatmulQ8`, scratch, release of the mapped BF16 pages | `src/engine/**` | yes | yes | tensor list only (`weights`: 252, none under `model.visual.`) | measured: 9,777,930,720 B resident (BF16 16,289,587,680 B), quantization 2.6 s, server VmHWM 0.71 GB |
+| `--qwen3-vl-weights` for both providers, per-model `kQ8Offered` / `kQ8Default`, `-q8` ids | `src/config.*`, `src/embedding/runner.*`, `src/rerank/runner.*`, `*/provider.cpp`, `extension.json`, `models.lock.json` | yes | yes | yes (`config`, `embedding_runner`, `rerank_runner`) | measured: `gufo serve embedding` and `gufo serve rerank` with `q8_0` answer as the `-q8` ids |
+| Defaults after the device gates | `src/config.hpp` | embedding: offered, opt-in (`kEmbeddingQ8Default=false`, G-emb-q8r only); reranker: offered, default (G-rr passes) | yes | yes (`config` checks the decided values) | by-URL smoke of the tag serves each model without the option (see `docs/EVIDENCE.md`) |
+| `--weights q8_0\|bf16` on the golden and smoke tests | `tests/*_golden_hip_test.cpp`, `tests/engine_smoke_hip_test.cpp` | yes | yes | no (device tests) | measured: both golden tests with both values; `engine_smoke` not run |
+| FP32 reference with Q8_0 rounding (diagnostic) | `tools/reference/capture.py --q8-text-linears`, `q8_round.py` | yes | n/a | the numpy rounding is tested through `q8_quantize` | cpu-measured, both models (`tests/fixtures/reference/{embedding,rerank}-q8round/`) |
+| Report tool | `tools/kit/q3vl_q8_report.py` | yes | n/a | ran on the device logs | n/a |
+| Gates and the default rule | `docs/QUALITY.md` | written before any result, not edited after | n/a | n/a | applied: embedding G-emb fails (mean 0.999073), G-emb-q8r passes; reranker G-rr passes (max 0.019824) |
+
+Diagnostic (FP32 official code with Q8_0-rounded text linears, `q8round`, CPU only, not a gate): embedding min
+0.999005, mean 0.999505; reranker max score difference 0.011729, mean 0.002820, order kept. On the device the Q8_0 error
+is the BF16 error plus this rounding error, case by case (`docs/QUALITY.md`).
+
+Not run on the device for 0.2.0: `engine_smoke` with `--weights q8_0`; inputs longer than 1905 tokens, several images
+per input, images above 1000x667 under Q8_0; a cold load of Q8_0 from a network mount (both jobs read the weights from
+the page cache of a local disk).
 
 ## Behaviour of the embedding provider
 

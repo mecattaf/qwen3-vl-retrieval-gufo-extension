@@ -367,6 +367,35 @@ def run(args):
     return capture(args, mode, model_dir, built, proc)
 
 
+Q8_LINEARS = (("self_attn", "q_proj"), ("self_attn", "k_proj"), ("self_attn", "v_proj"), ("self_attn", "o_proj"),
+              ("mlp", "gate_proj"), ("mlp", "up_proj"), ("mlp", "down_proj"))
+
+
+def round_text_linears(model):
+    """--q8-text-linears: replace the seven linear weights of each of the 36 text layers with their Q8_0
+    round trip (q8_round.py, the twin of the engine's at-load quantizer). The checkpoint is BF16 and was
+    widened to float32 on load, so the rounding sees the values the engine sees. Everything else (vision
+    tower, embedding table, norms, heads) stays float32."""
+    import numpy as np
+    import torch
+    sys.path.insert(0, HERE)
+    from q8_round import q8_0_blocks
+    layers = model.language_model.layers
+    if len(layers) != 36:
+        raise SystemExit(f"--q8-text-linears: expected 36 text layers, found {len(layers)}")
+    count = 0
+    for i, layer in enumerate(layers):
+        for block, name in Q8_LINEARS:
+            lin = getattr(getattr(layer, block), name)
+            w = lin.weight.data
+            if w.dtype != torch.float32 or w.dim() != 2 or w.shape[1] % 32:
+                raise SystemExit(f"--q8-text-linears: layer {i} {name}: need a float32 [rows, cols % 32] weight")
+            _, deq = q8_0_blocks(w.numpy())
+            w.copy_(torch.from_numpy(deq))
+            count += 1
+    print(f"q8_0 rounded {count} text linears (36 layers x 7)", flush=True)
+
+
 def capture(args, mode, model_dir, built, proc):
     import numpy as np
     import torch
@@ -391,6 +420,8 @@ def capture(args, mode, model_dir, built, proc):
         head = (w[YES_ID] - w[NO_ID]).to(torch.float32).clone()
         del w
     full.lm_head = None
+    if args.q8_text_linears:
+        round_text_linears(model)
     model.eval()
     print(f"loaded {model_dir} in {time.time() - t0:.1f}s", flush=True)
     rev = ""
@@ -400,7 +431,8 @@ def capture(args, mode, model_dir, built, proc):
         pass
     meta = {"model_id": args.model_id, "revision": args.revision or rev, "torch": torch.__version__,
             "transformers": transformers.__version__, "dtype": args.dtype, "device": "cpu",
-            "mode": mode, "image_processor": type(proc.image_processor).__name__, "max_pixels": MAX_PIXELS[mode], "min_pixels": MIN_PIXELS, "max_length": MAX_LENGTH}
+            "mode": mode, "image_processor": type(proc.image_processor).__name__, "max_pixels": MAX_PIXELS[mode], "min_pixels": MIN_PIXELS, "max_length": MAX_LENGTH,
+            "q8_text_linears": bool(args.q8_text_linears)}
     os.makedirs(args.out, exist_ok=True)
     tap_ids = set(args.tap_cases.split(",")) if args.tap_cases else set(TAP_CASES[mode])
     summaries, vecs, entries = {}, [], []
@@ -500,12 +532,17 @@ def main():
     ap.add_argument("--dry", action="store_true", help="build inputs only, no weights")
     ap.add_argument("--dtype", choices=["float32", "bfloat16"], default="float32",
                     help="model dtype; the reference is float32, bfloat16 measures the official scripts' default")
+    ap.add_argument("--q8-text-linears", action="store_true",
+                    help="diagnostic: round q/k/v/o/gate/up/down of the 36 text layers through Q8_0 (q8_round.py); "
+                         "float32 otherwise. Needs --dtype float32")
     ap.add_argument("--tap-cases", help="comma separated case ids that get tap dumps (default: the two fixed ones)")
     args = ap.parse_args()
     if not args.dry and not (args.model and args.out):
         ap.error("--model and --out are required without --dry")
     if args.dry and not (args.model or args.processor_dir):
         ap.error("--dry needs --processor-dir (or --model) with the small files")
+    if args.q8_text_linears and args.dtype != "float32":
+        ap.error("--q8-text-linears needs --dtype float32")
     if args.model_id is None:
         args.model_id = {"embedding": "Qwen/Qwen3-VL-Embedding-8B", "rerank": "Qwen/Qwen3-VL-Reranker-8B"}[args.mode]
     sys.exit(run(args))

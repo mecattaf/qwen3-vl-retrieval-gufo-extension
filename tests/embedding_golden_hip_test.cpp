@@ -50,6 +50,7 @@
 #include <string_view>
 #include <vector>
 
+#include "src/config.hpp"
 #include "src/embedding/provider.hpp"
 #include "src/embedding/runner.hpp"
 #include "src/engine/engine.hpp"
@@ -175,7 +176,7 @@ int Usage(const std::string& message) {
   std::fprintf(stderr,
                "error: %s\nusage: qwen3_vl_retrieval_embedding_golden_hip_test "
                "[--smoke] [--case ID]... [--taps DIR] [--tap-filter PREFIX] "
-               "[--model DIR]\n",
+               "[--model DIR] [--weights q8_0|bf16]\n",
                message.c_str());
   return 2;
 }
@@ -185,7 +186,7 @@ int Usage(const std::string& message) {
 int main(int argc, char** argv) {
   bool smoke = false;
   std::vector<std::string> only;
-  std::string taps_dir, tap_filter, model;
+  std::string taps_dir, tap_filter, model, weights = "bf16";
   for (int i = 1; i < argc; ++i) {
     const std::string arg = argv[i];
     const auto value = [&](std::string* out) {
@@ -207,6 +208,9 @@ int main(int argc, char** argv) {
       if (!value(&tap_filter)) return Usage("--tap-filter needs a prefix");
     } else if (arg == "--model") {
       if (!value(&model)) return Usage("--model needs a directory");
+    } else if (arg == "--weights") {
+      if (!value(&weights) || (weights != "q8_0" && weights != "bf16"))
+        return Usage("--weights takes q8_0 or bf16");
     } else {
       return Usage("unknown argument " + arg);
     }
@@ -337,10 +341,17 @@ int main(int argc, char** argv) {
 
   // ---- Load -----------------------------------------------------------------
   std::string error;
+  EngineOptions engine_options;
+  // The option is always passed explicitly: the default must not decide a
+  // measurement.
+  ext::ParsedOptions provider_options;
+  provider_options.emplace(std::string(qwen3_vl_retrieval::kWeightsOption),
+                           ext::OptionValue{weights});
+  std::printf("weights: %s\n", weights.c_str());
   embedding::LoadReport report;
   const auto load_start = std::chrono::steady_clock::now();
-  auto runner = embedding::CreateRunner(model, ext::ParsedOptions{}, &error,
-                                        &report);
+  auto runner = embedding::CreateRunner(model, provider_options, &error, &report,
+                                        engine_options);
   const double load_s = std::chrono::duration<double>(
                             std::chrono::steady_clock::now() - load_start)
                             .count();
@@ -453,12 +464,12 @@ int main(int argc, char** argv) {
   std::printf("RESULT {\"cases\": %zu, \"errors\": %zu, \"id_differences\": %zu, "
               "\"cosine_min\": %.6f, \"cosine_mean\": %.6f, \"load_s\": %.1f, "
               "\"ms_per_case\": %.1f, \"tokens_per_s\": %.1f, "
-              "\"resident_bytes\": %zu, \"pass\": %s}\n",
+              "\"resident_bytes\": %zu, \"weights\": \"%s\", \"pass\": %s}\n",
               all.count, errors, id_mismatches, all.count ? all.min : 0.0,
               all.mean(), load_s,
               all.count ? total_seconds * 1e3 / all.count : 0.0,
               total_seconds > 0 ? total_tokens / total_seconds : 0.0,
-              report.resident_bytes, gate ? "true" : "false");
+              report.resident_bytes, weights.c_str(), gate ? "true" : "false");
   std::printf("embedding_golden: %s\n", gate ? "passed" : "FAILED");
   return gate ? 0 : 1;
 }

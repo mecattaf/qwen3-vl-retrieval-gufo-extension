@@ -30,6 +30,7 @@ namespace qwen3_vl_retrieval::rerank {
 
 /// The id a client may send as `model`.
 inline constexpr std::string_view kModelId = "qwen3-vl-reranker-8b";
+inline constexpr std::string_view kModelIdQ8 = "qwen3-vl-reranker-8b-q8";
 
 /// The one provider option of `serve rerank` (declared in extension.json).
 inline constexpr std::string_view kMaxImageTokensOption =
@@ -44,10 +45,15 @@ inline constexpr std::uint32_t kMinImageTokens = 4;
 struct Settings {
   /// Served bound on merged vision tokens per image.
   std::uint32_t max_image_tokens{kCheckpointMaxImageTokens};
+  /// Text-trunk linears run as Q8_0 (--qwen3-vl-weights; the default follows
+  /// kRerankerQ8Default).
+  bool weights_q8{false};
 };
 
 /// Settings from the provider options. --qwen3-vl-max-image-tokens must lie
-/// in [kMinImageTokens, kCheckpointMaxImageTokens].
+/// in [kMinImageTokens, kCheckpointMaxImageTokens]. --qwen3-vl-weights is
+/// q8_0 or bf16 (absent: kRerankerQ8Default; q8_0 is refused when
+/// kRerankerQ8Offered is false).
 [[nodiscard]] bool SettingsFromOptions(const gufo::ext::ParsedOptions& options,
                                        Settings* out, std::string* error);
 
@@ -103,7 +109,7 @@ class Runner final : public gufo::ext::RerankRunner {
 
   [[nodiscard]] bool device_lost() const noexcept override;
   [[nodiscard]] std::string ModelId() const override {
-    return std::string(kModelId);
+    return std::string(settings_.weights_q8 ? kModelIdQ8 : kModelId);
   }
 
   [[nodiscard]] const Settings& settings() const noexcept { return settings_; }

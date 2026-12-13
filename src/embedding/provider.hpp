@@ -3,6 +3,7 @@
 #ifndef QWEN3_VL_RETRIEVAL_EMBEDDING_PROVIDER_HPP_
 #define QWEN3_VL_RETRIEVAL_EMBEDDING_PROVIDER_HPP_
 
+#include "src/engine/engine.hpp"
 #include <gufo/ext/options.hpp>
 #include <memory>
 #include <string>
@@ -23,7 +24,8 @@ struct LoadReport {
 /// Null with `error` set on any failure.
 [[nodiscard]] std::unique_ptr<Runner> CreateRunner(
     const std::string& model_root, const gufo::ext::ParsedOptions& options,
-    std::string* error, LoadReport* report = nullptr);
+    std::string* error, LoadReport* report = nullptr,
+    const EngineOptions& engine_options = EngineOptions{});
 
 }  // namespace qwen3_vl_retrieval::embedding
 

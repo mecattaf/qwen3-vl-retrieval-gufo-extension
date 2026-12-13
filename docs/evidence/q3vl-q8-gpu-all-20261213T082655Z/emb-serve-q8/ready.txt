@@ -1,0 +1,6 @@
+ready=1 after 5.1 s
+VmHWM:	  706916 kB
+VmRSS:	  449380 kB
+RssAnon:	  126612 kB
+RssFile:	  191692 kB
+models lists qwen3-vl-embedding-8b-q8: 1

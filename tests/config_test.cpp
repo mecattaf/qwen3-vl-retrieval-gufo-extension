@@ -91,6 +91,52 @@ int main() {
               Contains(error, "config.json"),
           "missing file named: " + error);
   }
+  // The weights option: default, both values, anything else, a model that
+  // does not offer Q8_0.
+  {
+    using qwen3_vl_retrieval::ResolveWeights;
+    using qwen3_vl_retrieval::kEmbeddingQ8Default;
+    using qwen3_vl_retrieval::kEmbeddingQ8Offered;
+    using qwen3_vl_retrieval::kRerankerQ8Default;
+    using qwen3_vl_retrieval::kRerankerQ8Offered;
+    // Decided on the device by the default rule of docs/QUALITY.md: the
+    // embedding passed only G-emb-q8r (offered, opt-in).
+    Check(kEmbeddingQ8Offered && !kEmbeddingQ8Default,
+          "embedding: Q8_0 offered, not the default (G-emb-q8r only)");
+    Check(kRerankerQ8Offered && kRerankerQ8Default,
+          "reranker: Q8_0 offered and the default");
+    Check((kEmbeddingQ8Offered || !kEmbeddingQ8Default) &&
+              (kRerankerQ8Offered || !kRerankerQ8Default),
+          "a model defaults to Q8_0 only if it offers it");
+    bool q8 = false;
+    std::string error;
+    const std::string q8_0 = "q8_0";
+    const std::string bf16 = "bf16";
+    Check(ResolveWeights(nullptr, true, true, &q8, &error) && q8,
+          "no option follows a true default");
+    Check(ResolveWeights(nullptr, true, false, &q8, &error) && !q8,
+          "no option follows a false default");
+    Check(ResolveWeights(nullptr, false, true, &q8, &error) && !q8,
+          "no option, Q8 not offered: never Q8");
+    Check(ResolveWeights(&q8_0, true, false, &q8, &error) && q8,
+          "q8_0 wins over a false default");
+    Check(ResolveWeights(&bf16, true, true, &q8, &error) && !q8,
+          "bf16 wins over a true default");
+    Check(ResolveWeights(&bf16, false, false, &q8, &error) && !q8,
+          "bf16 is always accepted");
+    for (const char* bad : {"Q8_0", "q4_0", "", "fp16", "q8"}) {
+      const std::string value = bad;
+      error.clear();
+      Check(!ResolveWeights(&value, true, true, &q8, &error) &&
+                Contains(error, "q8_0") && Contains(error, "bf16") &&
+                Contains(error, "--qwen3-vl-weights"),
+            "bad value '" + value + "' names both values: " + error);
+    }
+    error.clear();
+    Check(!ResolveWeights(&q8_0, false, false, &q8, &error) &&
+              Contains(error, "not offered"),
+          "q8_0 refused for a model without Q8: " + error);
+  }
   std::cout << "ok\n";
   return 0;
 }

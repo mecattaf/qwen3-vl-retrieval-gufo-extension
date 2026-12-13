@@ -172,6 +172,35 @@ bool ParseConfig(std::string_view text, Config* config,
   }
 }
 
+bool ResolveWeights(const std::string* value, bool q8_offered, bool q8_default,
+                    bool* q8, std::string* error) {
+  bool result = q8_offered && q8_default;
+  if (value != nullptr) {
+    if (*value == "q8_0") {
+      if (!q8_offered) {
+        if (error != nullptr) {
+          *error = std::string(kWeightsOption) +
+                   " q8_0: this model is not offered in Q8_0; use bf16";
+        }
+        return false;
+      }
+      result = true;
+    } else if (*value == "bf16") {
+      result = false;
+    } else {
+      if (error != nullptr) {
+        *error = std::string(kWeightsOption) + " must be q8_0 or bf16, not \"" +
+                 *value + "\"";
+      }
+      return false;
+    }
+  }
+  if (q8 != nullptr) {
+    *q8 = result;
+  }
+  return true;
+}
+
 bool ReadConfig(const std::filesystem::path& model_dir, Config* config,
                 std::string* error) noexcept {
   try {

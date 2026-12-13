@@ -1,3 +1,4 @@
+#include "src/config.hpp"
 #include "src/rerank/runner.hpp"
 
 #include <algorithm>
@@ -113,6 +114,14 @@ bool SettingsFromOptions(const ext::ParsedOptions& options, Settings* out,
       return false;
     }
     settings.max_image_tokens = static_cast<std::uint32_t>(*value);
+  }
+  const std::string* weights =
+      ext::FindOption<std::string>(options, kWeightsOption);
+  std::string why;
+  if (!ResolveWeights(weights, kRerankerQ8Offered, kRerankerQ8Default,
+                      &settings.weights_q8, &why)) {
+    SetError(error, why);
+    return false;
   }
   *out = settings;
   return true;

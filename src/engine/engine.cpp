@@ -72,7 +72,8 @@ std::unique_ptr<Engine> Engine::Open(const std::filesystem::path& model_dir,
     impl->weights = std::make_unique<engine::Weights>(model_dir);
     impl->norm_weight =
         HostFloats(impl->weights->Get("model.language_model.norm.weight"));
-    impl->runtime = std::make_unique<engine::Runtime>(*impl->weights);
+    impl->runtime = std::make_unique<engine::Runtime>(
+        *impl->weights, options.weights_q8, options.max_tokens);
     impl->runtime->SetCacheLimit(options.cache_bytes);
     // Every tensor the forward reads becomes resident now, so the first
     // request does not pay the upload and memory pressure shows at load.
@@ -186,7 +187,13 @@ std::string Engine::MemoryReport() const {
          " weights_mib=" + std::to_string(impl_->runtime->WeightBytes() >> 20) +
          " pool_cached_mib=" +
          std::to_string(impl_->runtime->CachedBytes() >> 20) +
-         " upload=" + impl_->runtime->UploadNote();
+         " upload=" + impl_->runtime->UploadNote() +
+         (impl_->options.weights_q8
+              ? " weights=q8_0 quantize_s=" +
+                    std::to_string(impl_->runtime->Q8QuantizeSeconds()) +
+                    " q8_scratch_mib=" +
+                    std::to_string(impl_->runtime->Q8ScratchBytes() >> 20)
+              : std::string(" weights=bf16"));
 }
 
 }  // namespace qwen3_vl_retrieval
