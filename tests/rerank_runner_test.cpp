@@ -11,10 +11,12 @@
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
+#include <gufo/ext/json.hpp>
 #include <gufo/ext/options.hpp>
 #include <gufo/ext/rerank.hpp>
 #include <iostream>
 #include <limits>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -372,12 +374,16 @@ void TestImages(const std::string& model_dir) {
                   Status::kInvalidInput &&
               Contains(error, "document 1") && Contains(error, "image part"),
           "an unreadable document image names the document: " + error);
+    // Documents with images are read just before their forward, so the
+    // document before the refused one has run.
+    Check(f.stub->seen.size() == 1, "documents before the refusal ran");
+    f.stub->seen.clear();
     const ext::RerankInput bad_query = Input({ImagePart("data:image/png;base64,AAAA")});
     Check(f.runner->Rerank(bad_query, docs, {}, &scores, &error) ==
                   Status::kInvalidInput &&
               Contains(error, "the query"),
           "an unreadable query image names the query: " + error);
-    Check(f.stub->seen.empty(), "no forward after an image refusal");
+    Check(f.stub->seen.empty(), "no forward after a query image refusal");
   }
 }
 
@@ -463,6 +469,7 @@ void TestStatuses(const std::string& model_dir) {
               Contains(error, "stub failure") && Contains(error, "document 0"),
           "engine failure is kFailed with its message: " + error);
     f.stub->next_status = EncodeStatus::kOk;
+    f.stub->seen.clear();  // the logits are consumed by forward number
     f.stub->logits = {std::numeric_limits<float>::infinity()};
     Check(f.runner->Rerank(query, docs, {}, &scores, &error) == Status::kFailed &&
               Contains(error, "not finite"),
@@ -485,6 +492,82 @@ void TestStatuses(const std::string& model_dir) {
   }
 }
 
+// Gate G-tok for the reranker: every pair of the fixture cases, built through
+// the runner with a stub engine, has the reference's token ids and image
+// grids. Skipped when the reference files are absent.
+void TestReferenceIds(const std::string& model_dir) {
+  namespace json = gufo::json;
+  const auto cases_path = FixtureDir() / "cases" / "rerank_cases.json";
+  const auto reference_path = FixtureDir() / "reference" / "rerank" / "reference.json";
+  if (!std::filesystem::exists(cases_path) ||
+      !std::filesystem::exists(reference_path)) {
+    std::cout << "rerank_runner: reference ids SKIPPED (no reference)\n";
+    return;
+  }
+  const json::Value cases = json::parse(ReadFile(cases_path));
+  const json::Value reference = json::parse(ReadFile(reference_path));
+  std::map<std::string, const json::Value*> by_id;
+  for (const json::Value& c : reference.find("cases")->items()) {
+    by_id[c.member_str("id", "")] = &c;
+  }
+  const auto input_of = [](const json::Value& parts) {
+    ext::RerankInput input;
+    for (const json::Value& part : parts.items()) {
+      if (part.member_str("type", "") == "text") {
+        input.content.push_back(TextPart(part.member_str("text", "")));
+      } else {
+        input.content.push_back(ImagePart(
+            "data:image/png;base64," +
+            Base64(ReadFile(FixtureDir() / "cases" / part.member_str("file", "")))));
+      }
+    }
+    return input;
+  };
+  std::size_t pairs = 0;
+  for (const json::Value& q : cases.find("queries")->items()) {
+    auto f = MakeRunner(model_dir);
+    const ext::RerankInput query = input_of(*q.find("query")->find("parts"));
+    std::vector<ext::RerankInput> docs;
+    std::vector<std::string> ids;
+    for (const json::Value& d : q.find("documents")->items()) {
+      docs.push_back(input_of(*d.find("parts")));
+      ids.push_back(q.member_str("id", "") + "/" + d.member_str("id", ""));
+    }
+    ext::RerankRequestOptions request;
+    if (const json::Value* instruction = q.find("instruction");
+        instruction != nullptr && instruction->is_string()) {
+      request.instruction = instruction->str();
+    }
+    ext::RerankScores scores;
+    std::string error;
+    Check(f.runner->Rerank(query, docs, {}, &scores, &error, request) ==
+              Status::kOk,
+          "reference pairs of " + q.member_str("id", "") + ": " + error);
+    Check(f.stub->seen.size() == docs.size(), "one forward per pair");
+    for (std::size_t k = 0; k < docs.size(); ++k) {
+      const json::Value& ref = *by_id.at(ids[k]);
+      std::vector<std::uint32_t> expected;
+      for (const json::Value& id : ref.find("input_ids")->items()) {
+        expected.push_back(static_cast<std::uint32_t>(id.as_size()));
+      }
+      Check(f.stub->seen[k].ids == expected, ids[k] + ": token ids equal the reference");
+      const auto& grids = ref.find("grids")->items();
+      Check(f.stub->seen[k].images.size() == grids.size(), ids[k] + ": image count");
+      for (std::size_t g = 0; g < grids.size(); ++g) {
+        Check(f.stub->seen[k].images[g].grid_h == grids[g].items()[1].as_size() &&
+                  f.stub->seen[k].images[g].grid_w == grids[g].items()[2].as_size(),
+              ids[k] + ": image grid " + std::to_string(g));
+      }
+      Check(scores.token_counts[k] == ref.find("n_tokens")->as_size(),
+            ids[k] + ": token count");
+      ++pairs;
+    }
+  }
+  Check(pairs == 16, "all 16 reference pairs were checked");
+  std::cout << "rerank_runner: " << pairs
+            << " pairs have the reference token ids and grids\n";
+}
+
 }  // namespace
 
 int main() {
@@ -505,6 +588,7 @@ int main() {
   TestImages(model);
   TestLimits(model);
   TestStatuses(model);
+  TestReferenceIds(model);
   std::cout << "rerank_runner: passed (rules and runner)\n";
   return 0;
 }
