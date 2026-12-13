@@ -7,9 +7,11 @@ weights read from a network mount backed by one hard drive. Every device run bel
 jobs of other work (`overlap` marker present), so the milliseconds are under CPU load: parity is unaffected, speed is
 indicative only.
 
-Heads: `ad1f5e3` is the first integrated `main` (BF16 vision residual stream); `0d142c5` adds the FP32 vision residual
-stream (`docs/ENGINE.md`); `d5a1d10` is `rerank` rebased on `0d142c5`. Later commits change documentation and the
-reference tools only.
+Heads are commits of the development history, which is not published (the release is a single commit): `ad1f5e3` is
+the first integrated build (BF16 vision residual stream, as PyTorch); `0d142c5` adds the FP32 vision residual stream
+(`docs/ENGINE.md`), embedding provider only; `d5a1d10` is `0d142c5` plus the reranker provider. The released source
+tree equals `d5a1d10` outside `docs/`, `tools/` and `README.md`; later commits changed documentation and the reference
+tools only.
 
 ## Runs
 
