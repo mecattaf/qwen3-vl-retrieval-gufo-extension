@@ -22,6 +22,19 @@
       ],
       "target": "gufo_qwen3_vl_retrieval_hip",
       "entry": "qwen3_vl_retrieval_embedding_provider_register"
+    },
+    {
+      "id": "qwen3-vl-reranker",
+      "capability": "rerank",
+      "keys": [
+        "safetensors:qwen3_vl_reranker"
+      ],
+      "model_ids": [
+        "qwen3-vl-reranker-8b",
+        "Qwen3-VL-Reranker-8B"
+      ],
+      "target": "gufo_qwen3_vl_retrieval_hip",
+      "entry": "qwen3_vl_retrieval_reranker_provider_register"
     }
   ],
   "options": [
@@ -40,12 +53,14 @@
       "name": "--qwen3-vl-max-image-tokens",
       "type": "integer",
       "commands": [
-        "serve embedding"
+        "serve embedding",
+        "serve rerank"
       ],
       "providers": [
-        "qwen3-vl-embedding"
+        "qwen3-vl-embedding",
+        "qwen3-vl-reranker"
       ],
-      "help": "Upper bound on the merged vision tokens of one image (default: the checkpoint's own bound, 1800)"
+      "help": "Upper bound on the merged vision tokens of one image (default: the checkpoint's own bound, 1800 for the embedding and 1280 for the reranker)"
     }
   ],
   "targets": {
@@ -129,6 +144,26 @@
       ],
       "role": "test"
     },
+    "qwen3_vl_retrieval_rerank_head_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "qwen3_vl_retrieval_rerank_runner_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "qwen3_vl_retrieval_rerank_golden_hip_test": {
+      "requires": [
+        "hip",
+        "linux",
+        "testing"
+      ],
+      "role": "test"
+    },
     "qwen3_vl_retrieval_reference_test": {
       "requires": [
         "testing"
@@ -172,6 +207,39 @@
           ]
         }
       ]
+    },
+    {
+      "id": "qwen3-vl-reranker-8b",
+      "provider": "qwen3-vl-reranker",
+      "license": "apache-2.0",
+      "description": "Qwen3-VL-Reranker-8B, official BF16 safetensors: scores a (query, document) pair of text and image parts, relevance in 0 to 1",
+      "components": [
+        {
+          "role": "weights",
+          "option": "--model",
+          "install": "required",
+          "entry": ".",
+          "source": {
+            "hf": "Qwen/Qwen3-VL-Reranker-8B",
+            "revision": "b212dc8c91a8164aef1ea2de9c1a867611e75c04"
+          },
+          "include": [
+            "config.json",
+            "model-*.safetensors",
+            "model.safetensors.index.json",
+            "tokenizer.json",
+            "merges.txt",
+            "vocab.json",
+            "tokenizer_config.json",
+            "added_tokens.json",
+            "special_tokens_map.json",
+            "chat_template.jinja",
+            "preprocessor_config.json",
+            "video_preprocessor_config.json",
+            "1_LogitScore/config.json"
+          ]
+        }
+      ]
     }
   ],
   "licenses": [
@@ -196,7 +264,7 @@
   },
   "docs": {
     "title": "Qwen3-VL-Embedding-8B and Qwen3-VL-Reranker-8B",
-    "inputs": "BF16 safetensors directory; text and image parts to embeddings",
+    "inputs": "BF16 safetensors directory; text and image parts to embeddings (embedding) or to a relevance score (reranker)",
     "guide": "docs/qwen3-vl-retrieval.md"
   },
   "tests": [
@@ -257,6 +325,20 @@
     {
       "target": "qwen3_vl_retrieval_embedding_golden_hip_test",
       "ctest": "qwen3_vl_retrieval.embedding_golden"
+    },
+    {
+      "target": "qwen3_vl_retrieval_rerank_head_test",
+      "ctest": "qwen3_vl_retrieval.rerank_head",
+      "check_pr": true
+    },
+    {
+      "target": "qwen3_vl_retrieval_rerank_runner_test",
+      "ctest": "qwen3_vl_retrieval.rerank_runner",
+      "check_pr": true
+    },
+    {
+      "target": "qwen3_vl_retrieval_rerank_golden_hip_test",
+      "ctest": "qwen3_vl_retrieval.rerank_golden"
     }
   ],
   "test_labels": [
