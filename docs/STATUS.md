@@ -2,33 +2,35 @@
 
 Labels: **written** (code exists), **compiled** (built with the Gufo v0.41.0 SDK, API 0.3.76, gfx1151),
 **cpu-tested** (a CPU test passes; no GPU involved), **measured** (run on the device, with numbers),
-**not run**. Nothing on this page has run on the GPU yet.
+**not run**. The device columns were measured on gfx1151 on 2026-12-13 (`docs/EVIDENCE.md` names the kit output
+directory of every number).
 
 ## What this branch holds
 
 Per component. `yes` means done and observed; `no` means not done; `n/a` does not apply. "Reference" is the FP32
-reference captured with the official model code on the CPU. Nothing has run on the GPU or the NPU.
+reference captured with the official model code on the CPU. "Device" is what ran on gfx1151 (nothing runs on the
+NPU or the CPU in the shipped extension).
 
-| Component | Files | Written | Compiled | CPU-tested | Reference |
-|---|---|---|---|---|---|
-| Manifest, build, registration | `extension.json`, `extension.cmake`, `cmake/*.cmake`, `src/extension.cpp` | yes | yes (host and HIP libraries, SDK install route) | n/a | n/a |
-| Config check, probes, weight index | `src/config.*`, `src/probe.*`, `src/weights.*` | yes | yes | yes (`config`, `probe`, `weights`, incl. every tensor of both real checkpoints) | n/a |
-| Engine: Qwen3-VL-8B forward on HIP (port of Gufo's `qwen_image_21` text encoder) | `src/engine/**`, `docs/ENGINE.md` | yes | yes | tables only (`engine_tables`); the forward has not run | taps of 2 cases per model captured (summary in `taps_summary.json`) |
-| Text front end: tokenizer, prompts, truncation, mRoPE positions | `src/text/**` | yes | yes | yes (`text_tokenizer`, `text_prompt`; `reference`: G-tok on 24 + 16 cases) | yes |
-| Image front end: decode, alpha, smart resize, Pillow bicubic, patchify | `src/image/**` | yes | yes | yes (`resize`, `patch`; `reference`: G-pix bit-equal on 20 + 12 tier A cases, tier B hashes equal too) | yes |
-| Embedding runner | `src/embedding/runner.*` | yes | yes | yes, with a stub engine (`embedding_runner`) | n/a |
-| Embedding provider (probe, resolver, factory, options, registration) | `src/embedding/provider.*` | yes | yes (HIP library, SDK install route) | no (needs the device) | n/a |
-| Cases and FP32 reference | `tests/fixtures/cases/**`, `tests/fixtures/reference/**`, `tools/reference/**` | yes | n/a | the Python tools ran on the CPU | embedding: 24 cases captured; rerank: 16 pairs captured |
-| Reference test (G-tok, G-pix) | `tests/reference_test.cpp` | yes | yes | yes (`reference`) | uses the captured files |
-| Engine smoke test | `tests/engine_smoke_hip_test.cpp` | yes | yes | no (device test) | n/a |
-| Embedding golden test (gate G-emb) | `tests/embedding_golden_hip_test.cpp` | yes | yes | no (device test) | uses the captured files |
-| Kit payloads and tools | `tools/kit/**` | yes | n/a (syntax-checked) | the serve check ran against a stub server returning the reference vectors, the tap comparison on synthetic taps | n/a |
-| Reranker yes/no head | `src/rerank/head.*` | yes | yes | yes (`rerank_head`: hand-computed score, wrong or missing configuration rejected, the real checkpoint's two `lm_head` rows) | n/a |
-| Reranker runner | `src/rerank/runner.*` | yes | yes | yes, with a stub engine (`rerank_runner`; all 16 reference pairs have the reference's ids, grids and token counts) | uses the 16 captured pairs |
-| Reranker provider, `--qwen3-vl-max-image-tokens` for `serve rerank` | `src/rerank/provider.*`, `cmake/rerank.cmake` | yes | yes (HIP library, SDK install route) | no (needs the device) | n/a |
-| Reranker golden test (gate G-rr) and serve payloads | `tests/rerank_golden_hip_test.cpp`, `tools/kit/q3vl-gpu-rr-*.sh`, `tools/kit/q3vl_rerank_check.py` | yes | yes (payloads syntax-checked; the check script ran against a stub server) | no (device test) | uses the captured files |
+| Component | Files | Written | Compiled | CPU-tested | Reference | Device |
+|---|---|---|---|---|---|---|
+| Manifest, build, registration | `extension.json`, `extension.cmake`, `cmake/*.cmake`, `src/extension.cpp` | yes | yes (host and HIP libraries, SDK install route) | n/a | n/a | measured: the SDK-route store loads and registers both providers (`gufo serve`) |
+| Config check, probes, weight index | `src/config.*`, `src/probe.*`, `src/weights.*` | yes | yes | yes (`config`, `probe`, `weights`, incl. every tensor of both real checkpoints) | n/a | measured: both checkpoints probed and loaded |
+| Engine: Qwen3-VL-8B forward on HIP (port of Gufo's `qwen_image_21` text encoder) | `src/engine/**`, `docs/ENGINE.md` | yes | yes | tables only (`engine_tables`) | taps of 2 cases per model captured (summary in `taps_summary.json`) | measured: loads (15.17 GiB resident), G-emb as filed and G-rr, see `docs/QUALITY.md` |
+| Text front end: tokenizer, prompts, truncation, mRoPE positions | `src/text/**` | yes | yes | yes (`text_tokenizer`, `text_prompt`; `reference`: G-tok on 24 + 16 cases) | yes | measured through the golden tests (0 id differences) |
+| Image front end: decode, alpha, smart resize, Pillow bicubic, patchify | `src/image/**` | yes | yes | yes (`resize`, `patch`; `reference`: G-pix bit-equal on 20 + 12 tier A cases, tier B hashes equal too) | yes | measured through the golden tests (0 grid differences) |
+| Embedding runner | `src/embedding/runner.*` | yes | yes | yes, with a stub engine (`embedding_runner`) | n/a | measured (golden test runs the served runner) |
+| Embedding provider (probe, resolver, factory, options, registration) | `src/embedding/provider.*` | yes | yes (HIP library, SDK install route) | no (CPU has no provider) | n/a | measured (`gufo serve embedding`, `POST /v1/embeddings`) |
+| Cases and FP32 reference | `tests/fixtures/cases/**`, `tests/fixtures/reference/**`, `tools/reference/**` | yes | n/a | the Python tools ran on the CPU | embedding: 24 cases captured; rerank: 16 pairs captured | n/a |
+| Reference test (G-tok, G-pix) | `tests/reference_test.cpp` | yes | yes | yes (`reference`) | uses the captured files | n/a |
+| Engine smoke test | `tests/engine_smoke_hip_test.cpp` | yes | yes | no (device test) | n/a | not run (the golden smoke covers load, text, image and taps) |
+| Embedding golden test (gate G-emb) | `tests/embedding_golden_hip_test.cpp` | yes | yes | no (device test) | uses the captured files | measured |
+| Kit payloads and tools | `tools/kit/**` | yes | n/a (syntax-checked) | the serve check ran against a stub server returning the reference vectors, the tap comparison on synthetic taps | n/a | measured (the payloads ran) |
+| Reranker yes/no head | `src/rerank/head.*` | yes | yes | yes (`rerank_head`: hand-computed score, wrong or missing configuration rejected, the real checkpoint's two `lm_head` rows) | n/a | measured: scores of 16 pairs within 0.011601 of the reference |
+| Reranker runner | `src/rerank/runner.*` | yes | yes | yes, with a stub engine (`rerank_runner`; all 16 reference pairs have the reference's ids, grids and token counts) | uses the 16 captured pairs | measured (golden test runs the served runner; 0 id/grid differences) |
+| Reranker provider, `--qwen3-vl-max-image-tokens` for `serve rerank` | `src/rerank/provider.*`, `cmake/rerank.cmake` | yes | yes (HIP library, SDK install route) | no (needs the device) | n/a | measured (`gufo serve rerank`, `POST /v1/rerank`) |
+| Reranker golden test (gate G-rr) and serve payloads | `tests/rerank_golden_hip_test.cpp`, `tools/kit/q3vl-gpu-rr-*.sh`, `tools/kit/q3vl_rerank_check.py` | yes | yes (payloads syntax-checked; the check script ran against a stub server) | no (device test) | uses the captured files | measured: G-rr passes; the serve check passes |
 
-Not measured on the device: loading, any cosine, speed, memory, serving. See `docs/QUALITY.md`.
+Device numbers, gates and what was not run: `docs/QUALITY.md` and `docs/EVIDENCE.md`.
 
 ## Behaviour of the embedding provider
 
@@ -66,7 +68,7 @@ Not measured on the device: loading, any cosine, speed, memory, serving. See `do
 directories with the checkpoints' tokenizer files; without them the text tests skip (77) and
 `embedding_runner` runs its rule checks only.
 
-## Hardware steps for the embedding (plan section 5), not run
+## Hardware steps for the embedding (plan section 5), run on 2026-12-13 (results in `docs/EVIDENCE.md`)
 
 | Step | Payload | need_GiB | max s | Pass rule |
 |---|---|---|---|---|

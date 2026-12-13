@@ -3,7 +3,7 @@
 `qwen3_vl_retrieval` serves Qwen3-VL-Embedding-8B (`gufo serve embedding`, `POST /v1/embeddings`) and
 Qwen3-VL-Reranker-8B (`gufo serve rerank`, `POST /v1/rerank`). Both run the same Qwen3-VL-8B forward on the GPU (HIP, gfx1151) from the official BF16
 safetensors. There is no CPU provider and no CPU model id. Status of each part: `STATUS.md`; gates and results:
-`QUALITY.md`. Nothing has run on a device yet.
+`QUALITY.md` (measured on gfx1151; runs in `EVIDENCE.md`).
 
 ## Install and serve
 
@@ -94,8 +94,15 @@ as `kInputTooLong` without it. There is no per-request image knob. Audio and vid
 8. **8B only**, BF16 weights, BF16 activations, FP32 accumulation; the final norm, pooling, L2 normalisation and the
    yes/no head run on the host in FP32.
 9. **Video and audio parts are not supported** in 0.1.0.
+10. **Image embeddings are slightly less exact than text ones.** Against the FP32 reference, text inputs reach cosine
+   0.99979 or more and inputs with images 0.99862 or more (the official model code in BF16 reaches 0.99698 on the
+   same images). The vision tower's last blocks carry very large activations; the engine keeps the vision residual
+   stream in FP32 to limit the effect (`ENGINE.md`, `QUALITY.md`).
 
 ## Memory and speed
 
-About 16.3 GB of resident weights plus under 2 GB of activations at 8192 tokens (estimate, not yet measured; see
-`ENGINE.md`). The first load reads the weights once; on a network mount it can take many minutes.
+Measured on gfx1151: 16289587680 bytes (15.17 GiB) of resident weights; peak GPU memory (GTT) 15.5 to 15.7 GiB over
+the fixture cases (up to 1905 tokens and a 992x672 image) and while serving; server peak RSS about 560 MB. About
+80 ms for a short text, 1.0 s for 1905 tokens, 0.1 to 0.9 s for an image input, 0.23 s per reranked document on
+average (measured under concurrent CPU load). The load reads the weights once: 4 s from the page cache, about
+5 minutes from a network mount backed by one hard drive.

@@ -1,0 +1,35 @@
+test=<work>/qwen3-vl-retrieval-rerank.build/extensions/build/qwen3_vl_retrieval/build/qwen3_vl_retrieval_rerank_golden_hip_test args=
+qwen3-vl-reranker: loaded 16.29 GB of BF16 weights in 3.7 s; yes/no rows 9693/2152; max image tokens 1280; hip_free_mib=108582 hip_total_mib=131072 host_available_mib=73409 weights_mib=15534 pool_cached_mib=0 upload=streamed
+load: 4.0 s (engine 3.7 s), resident 16289587680 bytes (15.17 GiB), hip_free_mib=108582 hip_total_mib=131072 host_available_mib=73409 weights_mib=15534 pool_cached_mib=0 upload=streamed
+q1_text_text/d1        tier A rel   tokens   108 device 0.716469 reference 0.709211 diff 0.007258 (logit 0.9270 vs 0.8916)  ids=ref
+q1_text_text/d2        tier A rel   tokens   100 device 0.050476 reference 0.053040 diff 0.002564 (logit -2.9345 vs -2.8822)  ids=ref
+q1_text_text/d3        tier A irrel tokens    96 device 0.000087 reference 0.000086 diff 0.000000 (logit -9.3532 vs -9.3576)  ids=ref
+q1_text_text/d4        tier A irrel tokens    95 device 0.000125 reference 0.000128 diff 0.000003 (logit -8.9834 vs -8.9605)  ids=ref
+  request of 4: 576.3 ms (vision 0.0, text 575.8), 692.4 tok/s
+q2_text_image/d1       tier B rel   tokens   267 device 0.442867 reference 0.442026 diff 0.000842 (logit -0.2295 vs -0.2329)  ids=ref
+q2_text_image/d2       tier B irrel tokens    81 device 0.005026 reference 0.005362 diff 0.000337 (logit -5.2881 vs -5.2230)  ids=ref
+q2_text_image/d3       tier B irrel tokens   375 device 0.001062 reference 0.001133 diff 0.000071 (logit -6.8466 vs -6.7819)  ids=ref
+q2_text_image/d4       tier B irrel tokens    81 device 0.009641 reference 0.010662 diff 0.001021 (logit -4.6321 vs -4.5303)  ids=ref
+  request of 4: 808.0 ms (vision 256.9, text 540.5), 995.0 tok/s
+q3_image_text/d1       tier A rel   tokens   130 device 0.777463 reference 0.784801 diff 0.007338 (logit 1.2509 vs 1.2939)  ids=ref
+q3_image_text/d2       tier A rel   tokens   131 device 0.216800 reference 0.210630 diff 0.006170 (logit -1.2844 vs -1.3211)  ids=ref
+q3_image_text/d3       tier A irrel tokens   126 device 0.000714 reference 0.000762 diff 0.000048 (logit -7.2436 vs -7.1789)  ids=ref
+q3_image_text/d4       tier A irrel tokens   127 device 0.000822 reference 0.000801 diff 0.000021 (logit -7.1029 vs -7.1291)  ids=ref
+  request of 4: 501.4 ms (vision 108.0, text 392.0), 1025.2 tok/s
+q4_mixed/d1            tier A rel   tokens   385 device 0.297265 reference 0.308866 diff 0.011601 (logit -0.8604 vs -0.8054)  ids=ref
+q4_mixed/d2            tier A rel   tokens   686 device 0.074616 reference 0.073612 diff 0.001004 (logit -2.5179 vs -2.5325)  ids=ref
+q4_mixed/d3            tier A irrel tokens   441 device 0.005810 reference 0.006057 diff 0.000247 (logit -5.1424 vs -5.1005)  ids=ref
+q4_mixed/d4            tier A irrel tokens   386 device 0.000126 reference 0.000141 diff 0.000015 (logit -8.9782 vs -8.8635)  ids=ref
+  request of 4: 1835.8 ms (vision 695.3, text 1127.7), 1033.9 tok/s
+
+pairs 16 run, 0 errors, 0 id/grid differences
+score difference max 0.011601 mean 0.002409 (gate every pair <= 0.02); 0 over the gate
+  tier A: max difference 0.011601
+  tier B: max difference 0.001021
+order: 18 pairs of documents with a reference gap >= 0.05, 0 in the wrong order
+load 4.0 s; 232.6 ms per pair; 971.4 tokens/s (3615 tokens); resident 16289587680 bytes; peak RSS	  807336 kB
+after: hip_free_mib=108176 hip_total_mib=131072 host_available_mib=72983 weights_mib=15534 pool_cached_mib=267 upload=streamed
+RESULT {"pairs": 16, "errors": 0, "id_differences": 0, "max_diff": 0.011601, "mean_diff": 0.002409, "order_checked": 18, "order_wrong": 0, "load_s": 4.0, "ms_per_pair": 232.6, "tokens_per_s": 971.4, "resident_bytes": 16289587680, "pass": true}
+rerank_golden: passed
+golden rc=0
+peak gtt_used=16799043584 bytes (15.65 GiB)

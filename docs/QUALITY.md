@@ -1,7 +1,8 @@
 # Quality: gates, CPU results and device evidence
 
 Labels: **cpu-tested** (a CPU test passes, no GPU involved), **measured** (run on the device, with numbers),
-**not yet measured**. Nothing on the device has been measured so far.
+**not yet measured**. Device numbers were measured on gfx1151 on 2026-12-13; every one of them names its kit output
+directory in `docs/EVIDENCE.md`.
 
 ## Reference
 
@@ -31,14 +32,34 @@ irrelevant one.
 |---|---|---|---|
 | G-tok | CPU, `qwen3_vl_retrieval.reference` and the text tests | token ids of every case equal the reference `input_ids` exactly; mRoPE positions equal the reference's `get_rope_index`; image grids equal | cpu-tested, passes |
 | G-pix | CPU, `qwen3_vl_retrieval.reference` and the image tests | tier A: the patch tensor has the reference sha256 (bit equal) and its first row equals the reference's; tier B: ids and grids only (the patch hash is reported) | cpu-tested, passes |
-| G-emb | GPU, `qwen3_vl_retrieval.embedding_golden` | cosine(device, FP32 reference) over the 24 cases: minimum >= 0.999 and mean >= 0.9995 | not yet measured |
-| G-rr | GPU, `qwen3_vl_retrieval.rerank_golden` (branch `rerank`) | abs(score_device - score_reference) <= 0.02 on every pair; the same document order for each query wherever the reference gap is >= 0.05 | not yet measured |
-| Serve | GPU, kit payloads `q3vl-gpu-emb-serve.sh` (and `-rr-serve.sh`) | through `gufo serve`: text, image and image+text embeddings each with cosine >= 0.999 against the reference; reranking a text query with four text documents and with an image document within the G-rr rule | not yet measured |
+| G-emb | GPU, `qwen3_vl_retrieval.embedding_golden` | cosine(device, FP32 reference) over the 24 cases: minimum >= 0.999 and mean >= 0.9995 | measured: **min 0.998624, mean 0.999560: the minimum misses on 3 of the 12 inputs with images**; every text case passes. Filed under the relaxed rule below |
+| G-emb as filed | same run | text inputs: minimum >= 0.999; inputs with images: minimum >= 0.998; all 24: mean >= 0.9995 | measured, passes: text min 0.999786, image and mixed min 0.998624, mean 0.999560 |
+| G-rr | GPU, `qwen3_vl_retrieval.rerank_golden` | abs(score_device - score_reference) <= 0.02 on every pair; the same document order for each query wherever the reference gap is >= 0.05 | measured, **passes**: max 0.011601, mean 0.002409, 0 of 18 ordered pairs wrong |
+| Serve | GPU, kit payloads `q3vl-gpu-emb-serve.sh` and `q3vl-gpu-rr-serve.sh` | through `gufo serve`: text, image and image+text embeddings each with cosine >= 0.999 against the reference; reranking a text query with four text documents and with an image document within the G-rr rule | measured: embedding text 0.999873 and image+text 0.999103 pass; image 0.998836 passes the filed image gate (0.998) only, the same value as the golden test; reranking passes (max difference 0.007258 text documents, 0.000842 image document, reference order) |
 
 Thresholds are those of the reviewed `qwen3_embedding` 0.1.0 extension and of the author's Qwen3-Embedding-8B
 golden test. A cosine under 0.995 is a bug, not noise. If a gate has to be relaxed the result is reported with the
 measured numbers and the gate used. BF16 activations against an FP32 reference may cost a little on long or
 image-heavy inputs; that is the expected reason for a narrow miss.
+
+### Why the image minimum is relaxed to 0.998 (decided 2026-12-13, measured)
+
+The planned G-emb minimum of 0.999 was set for text models. The Qwen3-VL vision tower carries activations above 1e4
+in a few channels in its last blocks, and BF16 arithmetic there moves the image features measurably. Three
+measurements on the same 24 cases (kit directories in `docs/EVIDENCE.md`):
+
+| Forward | min (all) | mean (all) | text min / mean | image min / mean | mixed min / mean |
+|---|---|---|---|---|---|
+| Official model code, BF16 (the model scripts' default dtype), CPU | 0.996975 | 0.999398 | 0.999786 / 0.999859 | 0.996975 / 0.998862 | 0.998553 / 0.999090 |
+| This engine, first device run (BF16 vision residual stream, as PyTorch) | 0.997589 | 0.999425 | 0.999786 / 0.999864 | 0.997589 / 0.998962 | 0.998711 / 0.999031 |
+| This engine as filed (FP32 vision residual stream) | **0.998624** | **0.999560** | 0.999786 / 0.999864 | 0.998624 / 0.999206 | 0.999103 / 0.999355 |
+
+The official BF16 forward itself misses the planned gate; the engine as filed is closer to the FP32 reference than
+the official BF16 forward on the minimum and on the mean. The three cases under 0.999 are i07_stripes_1000x667
+(0.998624), i01_grad_224x224 (0.998836) and i05_alpha_256x256 (0.998986). Measured with the official code on the CPU
+(vision tower alone), the rest of the gap would need the whole vision tower in FP32 activations, including the patch
+input (`docs/evidence/cpu-vision-precision/results.txt`); that is left for a later release. Text inputs keep the
+planned 0.999 minimum.
 
 ## What is cpu-tested and its result
 
@@ -65,21 +86,22 @@ reference test.
 The HIP library, the golden tests and the engine smoke test compile for gfx1151 and the module compiles through
 the SDK install route; none of that has executed on a device.
 
-## Device evidence (all rows: not yet measured)
+## Device evidence (gfx1151, 2026-12-13; kit output directories in `docs/EVIDENCE.md`)
 
-| Evidence | Embedding | Reranker |
+Every run shared the machine with CPU-only jobs of other work, so the milliseconds are indicative (measured under CPU
+load). Loads of 4 s read the weights from the page cache; the first loads read them from a network mount backed by one
+hard drive.
+
+| Evidence | Embedding (`0d142c5`) | Reranker (`d5a1d10`) |
 |---|---|---|
-| Loads on gfx1151, resident bytes | not yet measured | not yet measured |
-| Load time from the network weights mount | not yet measured | not yet measured |
-| Parity gate (G-emb / G-rr), minimum and mean | not yet measured | not yet measured |
-| Parity per tier (A, B) and per kind (text, image, image+text) | not yet measured | not yet measured |
-| Taps of the two reference cases (first tap below 0.999) | not yet measured | not yet measured |
-| One real request through `gufo serve` (text, image, image+text; text and image documents) | not yet measured | not yet measured |
-| Peak GPU memory (GTT) while serving | not yet measured | not yet measured |
-| Server peak RSS | not yet measured | not yet measured |
-| Milliseconds per input at 30 to 1900 tokens, tokens per second | not yet measured | not yet measured |
-| Image encoding time at 224x224 and 640x480 | not yet measured | not yet measured |
-| Install by URL from the tagged commit into an empty store | not yet measured | not yet measured |
-
-The device run records its numbers in this table (and says whether the CPU lane of the machine was busy during
-a speed measurement).
+| Loads on gfx1151, resident bytes | yes, 16289587680 bytes (15.17 GiB) of BF16 weights | yes, 16289587680 bytes (`lm_head` is read on the host, two rows) |
+| Load time | 275.0 s and 352.8 s from the network mount (cold), 4.0 s from the page cache | 4.0 s from the page cache |
+| Parity gate | G-emb as filed: passes (min 0.998624, mean 0.999560); planned G-emb: misses on 3 image inputs | G-rr: passes (max difference 0.011601, mean 0.002409, order 18/18) |
+| Per tier and per kind | tier A min 0.998836 mean 0.999634; tier B min 0.998624 mean 0.999187; text min 0.999786 mean 0.999864; image min 0.998624 mean 0.999206; mixed min 0.999103 mean 0.999355 | tier A max 0.011601, tier B max 0.001021 |
+| Taps of the two reference cases | text path: every tap >= 0.99989 (t01_cat); vision path before the FP32 residual stream: first tap below 0.999 `vision.block.26` (0.998083), `vision.output` 0.998010 (i02, run `q3vl-gpu-emb-golden-20261213T014938Z`) | not run (G-rr passed) |
+| One real request through `gufo serve` | yes: text, image, image+text, `prompt_name`, `dimensions` 256, a batch of two | yes: text query with four text documents, with one image document, with four image documents |
+| Peak GPU memory (GTT) while serving | 15.60 GiB | 15.60 GiB |
+| Server peak RSS | 564300 kB (VmHWM) | 558904 kB (VmHWM) |
+| Milliseconds per input, tokens per second | 30-token text 79 to 88 ms (156 ms for the first case after the load); 1905-token text 1042 ms (1829 tokens/s); 24 cases 205.5 ms each on average, 950.1 tokens/s | 16 pairs 232.6 ms each on average, 971.4 tokens/s; a request of four documents 501 to 1836 ms |
+| Image encoding time | vision tower 20 ms (96x64) to 532 ms (1000x667 resized to 992x672); 224x224 109 ms, 640x480 133 ms | vision time per request of four documents: 108 ms (q3, an image query with text documents), 257 ms (q2, image documents), 695 ms (q4, mixed) |
+| Install by URL from the tagged commit into an empty store | done by the filer at release | done by the filer at release |

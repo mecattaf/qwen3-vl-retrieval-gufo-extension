@@ -10,8 +10,9 @@ architecture that donor pins (`weights.cpp:137-173`) value for value.
 
 Status labels: **written**, **compiled**, **cpu-tested**, **measured**. As of
 this branch the engine is compiled (in-tree build and the SDK install route,
-public headers only) and its host-side tables are cpu-tested. **Nothing has
-run on the GPU yet**; every device statement below is read from code.
+public headers only), its host-side tables are cpu-tested, and it has run on
+gfx1151 (2026-12-13) through the embedding and reranker golden tests and
+`gufo serve`; `QUALITY.md` and `EVIDENCE.md` have the numbers.
 
 ## Interface (`engine.hpp`)
 
@@ -121,8 +122,9 @@ stream, 4.6 KB per patch. `docs/QUALITY.md` has the device numbers before and af
 | Pool cache | freed blocks up to `cache_bytes` (2 GiB) kept between requests; `Trim` after `Open` and after an out-of-memory failure |
 | Pinned host staging | 2 x 64 MiB (mapped upload) plus WeightUpload's own bounded buffers during `Open` |
 
-Expected device total at 8192 tokens: about 17-18.5 GiB (kit `need_GiB` 24
-leaves margin). Measure with `MemoryReport()` before and after the smoke.
+Expected device total at 8192 tokens: about 17-18.5 GiB (estimate). Measured
+on gfx1151 over the fixture cases (up to 1905 tokens, images up to 992x672): peak
+GTT 15.50 to 15.73 GiB, pool cache about 0.6 GiB after the 24 cases (`EVIDENCE.md`).
 
 ## What to inspect first if a tap diverges
 
@@ -170,7 +172,8 @@ this order; the first tap whose cosine drops is the place to look.
   8191; the tensor map against both staged `model.safetensors.index.json` files
   (all 749 tensors, no others but `lm_head.weight`, parameter totals);
   `ValidateSequence` accept cases and 14 reject cases; `RmsNormRow`.
-- `qwen3_vl_retrieval.engine_smoke` (hip;gpu;gfx1151, **not run**): `Open` on
+- `qwen3_vl_retrieval.engine_smoke` (hip;gpu;gfx1151, **not run**; the golden tests
+  cover loading, text, images and taps on the device): `Open` on
   `QWEN3_VL_EMBEDDING_MODEL` (or `--model`), a text and an image sequence twice
   each (finite, identical on repeat), cancellation after 5 polls, an invalid
   sequence, and a final run to prove the engine stayed usable; prints load time,

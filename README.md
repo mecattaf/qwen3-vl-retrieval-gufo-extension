@@ -13,10 +13,12 @@ This branch (`rerank`) is `main` plus the reranker provider (`docs/RERANK.md`). 
 provider alone and is fileable without the reranker; the reranker joins it once it has been measured on the
 device (see `docs/STATUS.md` and `docs/RECIPES.md`).
 
-**Status: nothing has run on the GPU yet.** The code is written and compiled for gfx1151; the host side (prompt
-building, tokenizer, image preprocessing) is tested on the CPU against an FP32 reference captured with the official
-model code. `docs/QUALITY.md` lists every gate and marks each device result "not yet measured";
-`docs/STATUS.md` says what is written, compiled, tested and captured, component by component.
+**Status: measured on gfx1151 (2026-12-13).** Both models load (15.17 GiB of BF16 weights) and serve through
+`gufo serve`. Against an FP32 reference captured with the official model code: the reranker's scores are within
+0.0116 of the reference on 16 pairs, in the reference order; the embedding's text inputs reach cosine 0.99979 or more
+and its image inputs 0.99862 or more (mean 0.99956 over 24 cases), closer to the FP32 reference than the official
+model code in BF16. `docs/QUALITY.md` has the gates (the minimum for image inputs is 0.998, with the reason) and
+every number, `docs/EVIDENCE.md` the runs behind them, `docs/STATUS.md` the state of each component.
 
 ## Weights
 

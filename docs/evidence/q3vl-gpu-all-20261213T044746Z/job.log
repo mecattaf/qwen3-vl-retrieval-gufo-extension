@@ -1,0 +1,49 @@
+job q3vl-gpu-all start 2026-12-13T04:47:46Z lane=gpu payload=<kit>/payloads/q3vl-gpu-all.sh max=4800 need=20GiB wait=3600s
+waiting: in line behind muse-gpu-u3 (04:47:46Z)
+waiting: in line behind qwen38-lens-g2 (05:09:50Z)
+waiting: the lane is in use (05:12:27Z)
+waiting: in line behind muse-url-smoke (05:17:49Z)
+waiting: the lane is in use (05:19:04Z)
+admitted: slot=gpu need=20GiB running cpu jobs=38GiB device share=0GiB at 05:19:53Z
+== emb-serve 05:19:53
+peak gtt_used=16754667520 bytes (15.60 GiB)
+ready=1 after 4.1 s
+VmHWM:	  564300 kB
+VmRSS:	  303800 kB
+VmHWM:	  564300 kB
+VmRSS:	  438968 kB
+{"name": "text", "http": 200, "ms": 167.7, "gated": true, "usage": {"prompt_tokens": 30, "total_tokens": 30}, "dims": [4096], "norms": [1.0], "cases": ["t01_cat"], "cosines": [0.999873], "pass": true}
+{"name": "image", "http": 200, "ms": 330.2, "gated": true, "usage": {"prompt_tokens": 71, "total_tokens": 71}, "dims": [4096], "norms": [1.0], "cases": ["i01_grad_224x224"], "cosines": [0.998836], "pass": false}
+{"name": "image+text", "http": 200, "ms": 113.2, "gated": true, "usage": {"prompt_tokens": 82, "total_tokens": 82}, "dims": [4096], "norms": [1.0], "cases": ["m01_grad_text"], "cosines": [0.999103], "pass": true}
+{"name": "prompt_name", "http": 200, "ms": 79.9, "gated": false, "usage": {"prompt_tokens": 30, "total_tokens": 30}, "dims": [4096], "norms": [1.0], "cosine_vs_plain": 1.0, "pass": true}
+{"name": "dimensions", "http": 200, "ms": 79.4, "gated": false, "usage": {"prompt_tokens": 30, "total_tokens": 30}, "dims": [256], "norms": [1.0], "cosine_vs_reference_prefix": 0.999894, "pass": true}
+{"name": "batch", "http": 200, "ms": 159.0, "gated": false, "usage": {"prompt_tokens": 59, "total_tokens": 59}, "dims": [4096, 4096], "norms": [1.0, 1.0], "cases": ["t01_cat", "t03_markets"], "cosines": [0.999873, 0.99986], "pass": true}
+serve_check: FAILED
+serve_check rc=1
+emb-serve exit=1 05:20:07
+== rr-golden 05:20:07
+peak gtt_used=16799043584 bytes (15.65 GiB)
+load: 4.0 s (engine 3.7 s), resident 16289587680 bytes (15.17 GiB), hip_free_mib=108582 hip_total_mib=131072 host_available_mib=73409 weights_mib=15534 pool_cached_mib=0 upload=streamed
+RESULT {"pairs": 16, "errors": 0, "id_differences": 0, "max_diff": 0.011601, "mean_diff": 0.002409, "order_checked": 18, "order_wrong": 0, "load_s": 4.0, "ms_per_pair": 232.6, "tokens_per_s": 971.4, "resident_bytes": 16289587680, "pass": true}
+rerank_golden: passed
+rr-golden exit=0 05:20:17
+== rr-serve 05:20:17
+peak gtt_used=16754667520 bytes (15.60 GiB)
+ready=1 after 4.1 s
+VmHWM:	  558904 kB
+VmRSS:	  298160 kB
+VmHWM:	  558904 kB
+VmRSS:	  411900 kB
+{"name": "text", "query": "q1_text_text", "documents": ["d1", "d2", "d3", "d4"], "http": 200, "ms": 610.5, "gated": true, "usage": {"prompt_tokens": 399, "total_tokens": 399}, "device": [0.71646935, 0.050475594, 8.6676264e-05, 0.00012545983], "reference": [0.7092114090919495, 0.053039759397506714, 8.630380034446716e-05, 0.00012837171379942447], "order_device": ["d1", "d2", "d4", "d3"], "order_reference": ["d1", "d2", "d4", "d3"], "max_diff": 0.007258, "order_wrong": [], "pass": true}
+{"name": "image", "query": "q2_text_image", "documents": ["d1"], "http": 200, "ms": 264.1, "gated": true, "usage": {"prompt_tokens": 267, "total_tokens": 267}, "device": [0.4428674], "reference": [0.4420255124568939], "order_device": ["d1"], "order_reference": ["d1"], "max_diff": 0.000842, "order_wrong": [], "pass": true}
+{"name": "images", "query": "q2_text_image", "documents": ["d1", "d2", "d3", "d4"], "http": 200, "ms": 797.5, "gated": false, "usage": {"prompt_tokens": 804, "total_tokens": 804}, "device": [0.4428674, 0.0050259265, 0.0010619451, 0.009640852], "reference": [0.4420255124568939, 0.005362479481846094, 0.0011328560067340732, 0.010662239976227283], "order_device": ["d1", "d4", "d2", "d3"], "order_reference": ["d1", "d4", "d2", "d3"], "max_diff": 0.001021, "order_wrong": [], "pass": true}
+rerank_check: passed
+rerank_check rc=0
+rr-serve exit=0 05:20:31
+== emb-golden-rr 05:20:31
+peak gtt_used=17010499584 bytes (15.84 GiB)
+load: 4.0 s (engine 3.7 s), resident 16289587680 bytes (15.17 GiB), hip_free_mib=108582 hip_total_mib=131072 host_available_mib=73571 weights_mib=15534 pool_cached_mib=0 upload=streamed
+cosine min 0.998624 mean 0.999560 (gate min >= 0.9990, mean >= 0.9995)
+RESULT {"cases": 24, "errors": 0, "id_differences": 0, "cosine_min": 0.998624, "cosine_mean": 0.999560, "load_s": 4.0, "ms_per_case": 201.6, "tokens_per_s": 968.7, "resident_bytes": 16289587680, "pass": false}
+embedding_golden: FAILED
+emb-golden-rr exit=1 05:20:41

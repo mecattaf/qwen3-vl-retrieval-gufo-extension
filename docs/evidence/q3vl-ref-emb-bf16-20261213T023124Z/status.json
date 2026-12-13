@@ -1,0 +1,10 @@
+{
+ "step": "q3vl-ref-emb-bf16",
+ "rc": 0,
+ "started": "2026-12-13T02:31:24Z",
+ "ended": "2026-12-13T03:36:49Z",
+ "peak_gtt": 52549361664,
+ "min_avail_kib": 68554576,
+ "contention": false,
+ "note": "payload finished"
+}

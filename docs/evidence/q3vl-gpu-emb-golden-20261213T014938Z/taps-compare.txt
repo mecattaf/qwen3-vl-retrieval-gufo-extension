@@ -1,0 +1,31 @@
+== i02_shapes_448x320
+   vision.patch_embed               cos 0.999998  worst row   550 cos 0.999996  max|d| 0.03283  rel 2.178e-03
+   vision.embedding                 cos 0.999996  worst row   550 cos 0.999993  max|d| 0.06  rel 2.761e-03
+   vision.block.8                   cos 0.999922  worst row   449 cos 0.998490  max|d| 0.3133  rel 1.246e-02
+   vision.block.16                  cos 0.999832  worst row    69 cos 0.981696  max|d| 2.867  rel 1.834e-02
+   vision.block.24                  cos 0.999775  worst row   386 cos 0.985800  max|d| 3.752  rel 2.121e-02
+   vision.block.26                  cos 0.998083  worst row   385 cos 0.975930  max|d| 2642  rel 6.197e-02  <== first divergence
+   vision.deep.0                    cos 0.999933  worst row    96 cos 0.999237  max|d| 0.02446  rel 1.160e-02
+   vision.deep.1                    cos 0.999805  worst row    96 cos 0.985997  max|d| 0.09596  rel 1.975e-02
+   vision.deep.2                    cos 0.999506  worst row    96 cos 0.985085  max|d| 0.1242  rel 3.145e-02
+   vision.output                    cos 0.998010  worst row    17 cos 0.923941  max|d| 0.7256  rel 6.373e-02
+   text.embedding                   cos 0.998011  worst row    32 cos 0.923941  max|d| 0.7256  rel 6.370e-02
+   text.block.0                     cos 0.998460  worst row    32 cos 0.910811  max|d| 3.231  rel 5.552e-02
+   text.block.0.post_deepstack      cos 0.998737  worst row    32 cos 0.920363  max|d| 3.234  rel 5.028e-02
+   text.block.1                     cos 0.998822  worst row    32 cos 0.921454  max|d| 4.463  rel 4.854e-02
+   text.block.1.post_deepstack      cos 0.999069  worst row    32 cos 0.938081  max|d| 4.393  rel 4.316e-02
+   text.block.2                     cos 0.999083  worst row    32 cos 0.937185  max|d| 5.078  rel 4.282e-02
+   text.block.2.post_deepstack      cos 0.999127  worst row    32 cos 0.942984  max|d| 5.087  rel 4.179e-02
+   text.block.17                    cos 0.999949  worst row    32 cos 0.729397  max|d| 141.7  rel 1.095e-02
+   text.block.35                    cos 0.988848  worst row    32 cos 0.554667  max|d| 216.8  rel 1.491e-01
+   text.final                       cos 0.999444  worst row     0 cos 0.999444  max|d| 0.3703  rel 3.352e-02
+   first tap below 0.999: vision.block.26
+== t01_cat
+   text.embedding                   cos 1.000000  worst row    16 cos 1.000000  max|d| 0  rel 0.000e+00
+   text.block.0                     cos 0.999993  worst row     9 cos 0.999990  max|d| 0.05528  rel 3.825e-03
+   text.block.1                     cos 0.999992  worst row     7 cos 0.999985  max|d| 0.2586  rel 4.387e-03
+   text.block.2                     cos 0.999991  worst row     7 cos 0.999982  max|d| 0.3966  rel 4.745e-03
+   text.block.17                    cos 1.000000  worst row    14 cos 0.999809  max|d| 15.75  rel 1.361e-03
+   text.block.35                    cos 0.999889  worst row    12 cos 0.998879  max|d| 46.81  rel 1.560e-02
+   text.final                       cos 0.999873  worst row     0 cos 0.999873  max|d| 0.1835  rel 1.597e-02
+   first tap below 0.999: none

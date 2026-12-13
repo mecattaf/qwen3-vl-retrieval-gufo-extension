@@ -1,0 +1,1 @@
+peak gtt_used=16754667520 bytes (15.60 GiB)
