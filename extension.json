@@ -128,6 +128,12 @@
         "testing"
       ],
       "role": "test"
+    },
+    "qwen3_vl_retrieval_reference_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
     }
   },
   "models": [
@@ -241,6 +247,11 @@
     {
       "target": "qwen3_vl_retrieval_embedding_runner_test",
       "ctest": "qwen3_vl_retrieval.embedding_runner",
+      "check_pr": true
+    },
+    {
+      "target": "qwen3_vl_retrieval_reference_test",
+      "ctest": "qwen3_vl_retrieval.reference",
       "check_pr": true
     },
     {

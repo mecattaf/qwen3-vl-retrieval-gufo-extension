@@ -159,7 +159,7 @@ _qwen3_vl_retrieval_cpu_test(qwen3_vl_retrieval_weights_test tests/weights_test.
 
 # Work-area fragments (engine, text, image, embedding, rerank). Each adds its
 # own sources and tests to the targets above and is optional here.
-foreach(_qwen3_vl_retrieval_area IN ITEMS engine text image embedding rerank)
+foreach(_qwen3_vl_retrieval_area IN ITEMS engine text image embedding rerank reference)
   include("${GUFO_EXTENSION_BUILD_ROOT}/cmake/${_qwen3_vl_retrieval_area}.cmake" OPTIONAL)
 endforeach()
 
