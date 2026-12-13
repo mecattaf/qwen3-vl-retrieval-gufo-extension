@@ -24,11 +24,11 @@ NPU or the CPU in the shipped extension).
 | Reference test (G-tok, G-pix) | `tests/reference_test.cpp` | yes | yes | yes (`reference`) | uses the captured files | n/a |
 | Engine smoke test | `tests/engine_smoke_hip_test.cpp` | yes | yes | no (device test) | n/a | not run (the golden smoke covers load, text, image and taps) |
 | Embedding golden test (gate G-emb) | `tests/embedding_golden_hip_test.cpp` | yes | yes | no (device test) | uses the captured files | measured |
-| Kit payloads and tools | `tools/kit/**` | yes | n/a (syntax-checked) | the serve check ran against a stub server returning the reference vectors, the tap comparison on synthetic taps | n/a | measured (the payloads ran) |
+| Device check tools | `tools/kit/*.py` | yes | n/a | the serve check ran against a stub server returning the reference vectors, the tap comparison on synthetic taps | n/a | measured (used on the device) |
 | Reranker yes/no head | `src/rerank/head.*` | yes | yes | yes (`rerank_head`: hand-computed score, wrong or missing configuration rejected, the real checkpoint's two `lm_head` rows) | n/a | measured: scores of 16 pairs within 0.011601 of the reference |
 | Reranker runner | `src/rerank/runner.*` | yes | yes | yes, with a stub engine (`rerank_runner`; all 16 reference pairs have the reference's ids, grids and token counts) | uses the 16 captured pairs | measured (golden test runs the served runner; 0 id/grid differences) |
 | Reranker provider, `--qwen3-vl-max-image-tokens` for `serve rerank` | `src/rerank/provider.*`, `cmake/rerank.cmake` | yes | yes (HIP library, SDK install route) | no (needs the device) | n/a | measured (`gufo serve rerank`, `POST /v1/rerank`) |
-| Reranker golden test (gate G-rr) and serve payloads | `tests/rerank_golden_hip_test.cpp`, `tools/kit/q3vl-gpu-rr-*.sh`, `tools/kit/q3vl_rerank_check.py` | yes | yes (payloads syntax-checked; the check script ran against a stub server) | no (device test) | uses the captured files | measured: G-rr passes; the serve check passes |
+| Reranker golden test (gate G-rr) and serve payloads | `tests/rerank_golden_hip_test.cpp`, `tools/kit/q3vl_rerank_check.py` | yes | yes (payloads syntax-checked; the check script ran against a stub server) | no (device test) | uses the captured files | measured: G-rr passes; the serve check passes |
 
 Device numbers, gates and what was not run: `docs/QUALITY.md` and `docs/EVIDENCE.md`.
 
@@ -67,20 +67,3 @@ Device numbers, gates and what was not run: `docs/QUALITY.md` and `docs/EVIDENCE
 `embedding_runner` need `QWEN3_VL_EMBEDDING_MODEL` (and `QWEN3_VL_RERANKER_MODEL` for the text tests) to name
 directories with the checkpoints' tokenizer files; without them the text tests skip (77) and
 `embedding_runner` runs its rule checks only.
-
-## Hardware steps for the embedding (plan section 5), run on 2026-12-13 (results in `docs/EVIDENCE.md`)
-
-| Step | Payload | need_GiB | max s | Pass rule |
-|---|---|---|---|---|
-| 2 smoke | `q3vl-gpu-emb-golden.sh` with `GOLDEN_ARGS="--smoke --taps taps"` | 24 | 1800 (the first load reads 16.3 GB over the network mount) | both cases run, cosine >= 0.999 (the gate on two cases) |
-| 3 gate G-emb | `q3vl-gpu-emb-golden.sh` | 24 | 900 | min cosine >= 0.999 and mean >= 0.9995 over 24 cases |
-| 4 serve | `q3vl-gpu-emb-serve.sh` | 24 | 1500 | install by the SDK route, `gufo serve embedding`, text, image and image+text requests each >= 0.999 against the reference |
-
-On a miss, compare the smoke run's taps with the reference taps off the lane (numpy; the reference venv has it):
-`python3 -I tools/kit/q3vl_compare_taps.py --engine <kit out>/taps --reference <reference taps>/embedding
---summary tests/fixtures/reference/embedding/taps_summary.json`. It prints every tap in forward order with its
-cosine, worst row, max difference and relative error, and names the first tap below 0.999.
-
-The golden test prints per case the cosine, the milliseconds, tokens per second and whether its token ids and
-image grids equal the reference's, then the minimum and mean (overall, per tier, per kind), load seconds,
-resident bytes and peak RSS, and a `RESULT {...}` JSON line.

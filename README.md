@@ -11,7 +11,7 @@ inputs, one forward pass per input, no CPU provider.
 
 This branch (`rerank`) is `main` plus the reranker provider (`docs/RERANK.md`). `main` carries the embedding
 provider alone and is fileable without the reranker; the reranker joins it once it has been measured on the
-device (see `docs/STATUS.md` and `docs/RECIPES.md`).
+device (see `docs/STATUS.md`).
 
 **Status: measured on gfx1151 (2026-12-13).** Both models load (15.17 GiB of BF16 weights) and serve through
 `gufo serve`. Against an FP32 reference captured with the official model code: the reranker's scores are within
@@ -86,15 +86,27 @@ curl -s http://127.0.0.1:8000/v1/rerank -H 'Content-Type: application/json' -d '
   1280 x 1024), alpha is composited over white.
 - One forward at a time per process, no batching; the instruction of the embedding is a server option, not a
   request field (the host's request type has none at API 0.3.76).
-- The result is BF16 activations with FP32 accumulation, compared against an FP32 reference by the gates in
-  `docs/QUALITY.md`; those comparisons have not been made on a device yet.
+- The result is BF16 activations (FP32 residual stream in the vision tower) with FP32 accumulation, compared against an
+  FP32 reference by the gates in `docs/QUALITY.md`; the measured results are in `docs/EVIDENCE.md`.
 
 ## Layout
 
 `src/engine` the Qwen3-VL forward on HIP; `src/text` tokenizer, prompts, truncation, mRoPE positions;
 `src/image` decode, resize and patch layout; `src/embedding` runner and provider; `tests/` CPU tests and the
 device golden test; `tests/fixtures/cases` the fixed inputs and `tests/fixtures/reference` the FP32 reference
-outputs; `tools/reference` the tools that produced them. `docs/ENGINE.md` describes the engine.
+outputs; `tools/reference` the tools that produced them, `tools/kit` the device check scripts. `docs/ENGINE.md` describes the engine.
+
+## Gufo compatibility
+
+Built and measured against Gufo v0.41.0 (`06aea4c`, API 0.3.76); `api_version` is `>= 0.3.76`. Four headers are
+under `gufo/ext/experimental/` or `gufo/ext/families/` (no API promise); no promised equivalent exists in Gufo 0.41.0.
+
+| Header | Used for | Files |
+|---|---|---|
+| `gufo/ext/experimental/weight_upload.hpp` | staging weights to the device | `src/engine/kernels.hip` |
+| `gufo/ext/experimental/state_memory.hpp` | device memory accounting | `src/engine/memory.cpp` |
+| `gufo/ext/families/qwen/text/tokenizer.hpp` | the Qwen BPE tokenizer | `src/text/tokenizer.cpp` |
+| `gufo/ext/families/qwen/control_tokens/control_tokens.hpp` | the Qwen control tokens | `src/text/tokenizer.cpp` |
 
 ## Credits and licence
 

@@ -23,7 +23,7 @@
       "platforms": [
         "linux"
       ],
-      "notes": "DRAFT, placeholders: revision and digest are recomputed by the filer for the tagged release commit on a clean clone, and the notes are rewritten with the measured evidence. Qwen3-VL-Embedding-8B (Qwen/Qwen3-VL-Embedding-8B @ 2c456551, BF16 safetensors) on the GPU; the reranker Qwen3-VL-Reranker-8B (Qwen/Qwen3-VL-Reranker-8B @ b212dc8c) is in this tree and is filed only if it has been measured; otherwise it ships in 0.2.0 and this description is the embedding's alone. Built against Gufo v0.41.0 (06aea4c2): host and HIP targets compile, CPU tests pass, and prompts, token ids, mRoPE positions and image patch tensors equal an FP32 reference captured with the official model code on all 24 embedding cases and 16 rerank pairs. Not run on a GPU at the time of this draft: loading, parity (gate: cosine min 0.999, mean 0.9995), serving and speed."
+      "notes": "DRAFT, placeholders: revision and digest are recomputed by the filer for the tagged release commit on a clean clone. Qwen3-VL-Embedding-8B (Qwen/Qwen3-VL-Embedding-8B @ 2c456551) and Qwen3-VL-Reranker-8B (Qwen/Qwen3-VL-Reranker-8B @ b212dc8c), BF16 safetensors, on the GPU (gfx1151, Gufo v0.41.0). Measured against FP32 references from the official model code: embedding, 24 cases, cosine min 0.998624, mean 0.999560 (text min 0.999786; the minimum for inputs with images is relaxed to 0.998, see docs/QUALITY.md); reranker, 16 pairs, max score difference 0.0116, reference order kept. Both serve through gufo serve (embeddings, rerank), 15.2 GiB resident each. Not run: engine_smoke device test, inputs over 1905 tokens, several images per input, speed without concurrent CPU load."
     }
   ]
 }

@@ -51,5 +51,4 @@ removed are in `docs/ENGINE.md`.
 
 `tools/`, `tests/` and `docs/` are outside the manifest's `production_paths`. `tools/reference` and
 `tools/fixtures` run on the author's machines with Python, torch, transformers and Pillow to produce the committed
-fixtures; the module itself never runs Python. The GPU-run material (`tools/kit`, `docs/RECIPES.md`) names the
-author's build host and is left out of the published tree.
+fixtures; the module itself never runs Python. `tools/kit` holds the device check scripts (serve check, tap comparison), which only talk to a running `gufo serve`.

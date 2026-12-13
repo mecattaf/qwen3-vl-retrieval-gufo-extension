@@ -14,7 +14,7 @@ Only new files and manifest entries; the engine, the front ends and the embeddin
 | Rerank runner | `src/rerank/runner.*` | cpu-tested with a stub encoder (`rerank_runner`); with the checkpoint's tokenizer files the token ids and image grids of all 16 reference pairs equal the reference's |
 | Provider (probe, resolver, factory, `--qwen3-vl-max-image-tokens`, registration) | `src/rerank/provider.*`, `cmake/rerank.cmake` | compiled (HIP library and the SDK install route) |
 | Golden test (gate G-rr) | `tests/rerank_golden_hip_test.cpp` | measured: G-rr passes (16 pairs, max score difference 0.011601, mean 0.002409, 0 of 18 ordered pairs wrong) |
-| Kit payloads | `tools/kit/q3vl-gpu-rr-golden.sh`, `tools/kit/q3vl-gpu-rr-serve.sh`, `tools/kit/q3vl_rerank_check.py` | written and syntax-checked; the check script was exercised against a stub server returning the reference scores; not run on the device |
+| Device checks | `tools/kit/q3vl_rerank_check.py`, `tools/kit/q3vl_compare_taps.py` | measured: the serve check passed against a running `gufo serve rerank` (`docs/EVIDENCE.md`) |
 | Manifest | `extension.json` (provider `qwen3-vl-reranker`, model `qwen3-vl-reranker-8b`, targets, tests), `models.lock.json` | compiled |
 
 ## Behaviour
@@ -41,17 +41,3 @@ Only new files and manifest entries; the engine, the front ends and the embeddin
   refusal in document k comes after documents before k ran. `kCancelled` is checked between documents and inside
   a forward; `kDeviceLost` is sticky; an engine out-of-memory is `kFailed` and leaves the service usable.
 - One forward at a time per process. No shared query prefix and no batching in 0.1.0.
-
-## Hardware steps for the reranker (plan section 5, step 6), run on 2026-12-13 (results in `EVIDENCE.md`; the tapped smoke was not needed)
-
-The staging directories, build trees, weights locations and launch commands are in `RECIPES.md` (the stage of this
-branch is the one named `qwen3-vl-retrieval-rerank`).
-
-1. `env WAIT=3600 GOLDEN_ARGS="--smoke --taps taps" bash $K/gpu_job.sh q3vl-gpu-rr-golden $K/payloads/q3vl-gpu-rr-golden.sh 1800 24`
-   (q1_text_text/d1 and q3_image_text/d1, the pairs with reference taps; compare with
-   `tools/kit/q3vl_compare_taps.py --case q1_text_text/d1 ...`).
-2. `env WAIT=3600 bash $K/gpu_job.sh q3vl-gpu-rr-golden $K/payloads/q3vl-gpu-rr-golden.sh 900 24`
-   (gate G-rr: every pair within 0.02 of the reference, the reference order wherever its gap is at least 0.05).
-3. `env WAIT=3600 bash $K/gpu_job.sh q3vl-gpu-rr-serve $K/payloads/q3vl-gpu-rr-serve.sh 1500 24`
-   (SDK-route install, `gufo serve rerank`, `POST /v1/rerank` with a text query and four text documents and with a
-   text query and an image document as a data URL, scores and order printed against the reference).

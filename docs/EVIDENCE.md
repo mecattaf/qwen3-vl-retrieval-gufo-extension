@@ -1,6 +1,6 @@
 # Device evidence (gfx1151, 2026-12-13)
 
-Every claim below names the GPU-kit output directory it comes from (`out/<step>-<UTC start>/` of the build host's job
+Every claim below names the output directory of the device job it comes from (`out/<step>-<UTC start>/` of the build host's job
 kit; the copies under `docs/evidence/<that directory>/` have the host's directories replaced by `<kit>`, `<work>` and
 `<weights>`). The host: Radeon 8060S (gfx1151, 128 GB unified memory), Linux 7.4-rc6, Gufo v0.41.0 (API 0.3.76),
 weights read from a network mount backed by one hard drive. Every device run below shared the machine with CPU-only
