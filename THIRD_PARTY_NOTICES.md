@@ -75,3 +75,34 @@ contributors); only namespace, include paths and header guards changed.
 `src/q8/q8_quantize.{hpp,cpp}` come from `mecattaf/reax-gufo-extension` at
 `ca57f02` (MIT); it follows ggml's `quantize_row_q8_0_ref` (MIT, Copyright (c)
 2023-2026 The ggml authors). `src/q8/README.md` has the details.
+
+## Q8_0 test data and generator
+
+The files under `tests/fixtures/q8/` and the scripts `tools/reference/make_q8_fixture.py`
+and `tools/reference/q8_round.py` match
+[mecattaf/qwen3-reranker-8b-gufo-extension at 2a1bd07](https://github.com/mecattaf/qwen3-reranker-8b-gufo-extension/tree/2a1bd07507819a1a76dc84467fc971243502891f).
+To reproduce the checked-in files with NumPy 2.4.4 and no gguf-py, run
+`python3 tools/reference/make_q8_fixture.py /tmp/q8-rebuilt` and compare
+that directory with `tests/fixtures/q8`.
+
+> MIT License
+>
+> Copyright (c) 2026 gufo contributors
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
