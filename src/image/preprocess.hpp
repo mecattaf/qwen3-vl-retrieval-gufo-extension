@@ -10,7 +10,7 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <memory>
+#include <gufo/ext/image.hpp>
 #include <span>
 #include <string>
 #include <string_view>
@@ -88,15 +88,14 @@ struct ImageSize {
                                       std::int64_t max_pixels, VisionInput* out,
                                       std::string* error);
 
-/// Reads the image parts of one request. One reader per request: it holds the
-/// host's shared byte budget and counts the images it has produced.
+/// Count images per input. All inputs in a request share the host's byte
+/// budget and deadline, including the query and all reranked documents.
 class ImageInputReader {
 public:
   /// `max_pixels` is kEmbeddingMaxImagePixels or kRerankMaxImagePixels, or
   /// lower when a request asks for fewer image tokens.
-  explicit ImageInputReader(std::int64_t max_pixels,
+  ImageInputReader(gufo::core::ImageReadBudget& budget, std::int64_t max_pixels,
                             std::int64_t min_pixels = kMinImagePixels);
-  ~ImageInputReader();
   ImageInputReader(const ImageInputReader&) = delete;
   ImageInputReader& operator=(const ImageInputReader&) = delete;
 
@@ -110,8 +109,7 @@ public:
   [[nodiscard]] std::size_t images_read() const { return images_read_; }
 
 private:
-  struct Budget;
-  std::unique_ptr<Budget> budget_;
+  gufo::core::ImageReadBudget& budget_;
   std::int64_t min_pixels_;
   std::int64_t max_pixels_;
   std::size_t images_read_{0};

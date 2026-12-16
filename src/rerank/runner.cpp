@@ -67,7 +67,8 @@ struct Side {
 };
 
 /// kOk or kInvalidInput (an image the host reader or decoder refuses).
-Status ReadSide(const ext::RerankInput& input, std::int64_t max_pixels,
+Status ReadSide(const ext::RerankInput& input, gufo::core::ImageReadBudget& budget,
+                std::int64_t max_pixels,
                 const std::string& what, Side* side, std::string* error) {
   side->parts.reserve(input.content.size());
   if (!HasImage(input)) {
@@ -76,9 +77,7 @@ Status ReadSide(const ext::RerankInput& input, std::int64_t max_pixels,
     }
     return Status::kOk;
   }
-  // One reader per input, created just before its images are read: the
-  // host's read deadline starts with the reader.
-  ImageInputReader reader(max_pixels);
+  ImageInputReader reader(budget, max_pixels);
   for (std::size_t i = 0; i < input.content.size(); ++i) {
     const auto& part = input.content[i];
     if (part.type != ext::EmbeddingPart::Type::kImage) {
@@ -223,9 +222,10 @@ ext::RerankStatus Runner::Score(const ext::RerankInput& query,
   build.truncate = request.truncate;
 
   // The query side, read once for the whole request.
+  gufo::core::ImageReadBudget budget;
   Side query_side;
   if (const Status status =
-          ReadSide(query, max_pixels, "the query", &query_side, error);
+          ReadSide(query, budget, max_pixels, "the query", &query_side, error);
       status != Status::kOk) {
     return status;
   }
@@ -260,7 +260,7 @@ ext::RerankStatus Runner::Score(const ext::RerankInput& query,
   const auto prepare = [&](std::size_t index, Sequence* sequence) -> Status {
     Side doc_side;
     if (const Status status =
-            ReadSide(documents[index], max_pixels,
+            ReadSide(documents[index], budget, max_pixels,
                      "document " + std::to_string(index), &doc_side, error);
         status != Status::kOk) {
       return status;

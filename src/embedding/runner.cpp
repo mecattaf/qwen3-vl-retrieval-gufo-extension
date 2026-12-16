@@ -250,6 +250,7 @@ ext::EmbeddingStatus Runner::EmbedInputs(
 ext::EmbeddingStatus Runner::Prepare(
     const ext::EmbeddingInput& input,
     const ext::EmbeddingRequestOptions& request,
+    gufo::core::ImageReadBudget& budget,
     const std::optional<std::string>& instruction, Sequence* sequence,
     std::string* error) const {
   const std::vector<ext::EmbeddingPart>& content = input.content;
@@ -296,10 +297,8 @@ ext::EmbeddingStatus Runner::Prepare(
   parts.reserve(content.size() - first);
   vision.reserve(images);
   if (images != 0) {
-    // One reader per input, created just before its images are read: the
-    // host's read deadline starts with the reader.
     ImageInputReader reader(
-        ImageMaxPixels(settings_.max_image_tokens, request.image_soft_tokens));
+        budget, ImageMaxPixels(settings_.max_image_tokens, request.image_soft_tokens));
     for (std::size_t i = first; i < content.size(); ++i) {
       if (content[i].type != ext::EmbeddingPart::Type::kImage) {
         parts.push_back(text::Part::Text(content[i].value));
@@ -356,6 +355,7 @@ ext::EmbeddingStatus Runner::Embed(
     return is_cancelled && is_cancelled();
   };
 
+  gufo::core::ImageReadBudget budget;
   // Pass 1: part kinds of every input, and the text-only inputs prepared
   // in full (cheap), so most refusals come before any forward. Inputs with
   // images are read and preprocessed in pass 2, just before their forward,
@@ -380,7 +380,7 @@ ext::EmbeddingStatus Runner::Embed(
     Sequence sequence;
     std::string why;
     const ext::EmbeddingStatus status =
-        Prepare(inputs[index], request, call.instruction, &sequence, &why);
+        Prepare(inputs[index], request, budget, call.instruction, &sequence, &why);
     if (status != ext::EmbeddingStatus::kOk) {
       if (status == ext::EmbeddingStatus::kInputTooLong) {
         batch->failed_index = index;
@@ -401,7 +401,7 @@ ext::EmbeddingStatus Runner::Embed(
       Sequence sequence;
       std::string why;
       const ext::EmbeddingStatus status =
-          Prepare(inputs[index], request, call.instruction, &sequence, &why);
+          Prepare(inputs[index], request, budget, call.instruction, &sequence, &why);
       if (status != ext::EmbeddingStatus::kOk) {
         if (status == ext::EmbeddingStatus::kInputTooLong) {
           batch->failed_index = index;

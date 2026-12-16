@@ -106,6 +106,7 @@ curl -s http://127.0.0.1:8000/v1/rerank -H 'Content-Type: application/json' -d '
 - GPU only (HIP, gfx1151). There is no CPU provider; without a supported GPU the provider does not register.
 - 8B checkpoints only; the 2B checkpoints are refused with a clear message at probe time.
 - 8192 tokens per input. Text and image parts; audio and video parts are refused.
+- All inputs in a request share Gufo’s image byte limit and read deadline.
 - Images: at most 32 per input; sides are resized to multiples of 32 within 4096 to 1800 x 1024 pixels (reranker:
   1280 x 1024), alpha is composited over white.
 - One forward at a time per process, no batching; the instruction of the embedding is a server option, not a

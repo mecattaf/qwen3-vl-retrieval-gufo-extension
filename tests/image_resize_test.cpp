@@ -165,7 +165,8 @@ void TestLimitsAndInput() {
 
   const auto png = t::ReadBytes(t::ImageFixtureDir() / "aligned_64x64.png");
   const std::string url = t::PngDataUrl(png);
-  q::ImageInputReader reader(q::kEmbeddingMaxImagePixels);
+  gufo::core::ImageReadBudget budget;
+  q::ImageInputReader reader(budget, q::kEmbeddingMaxImagePixels);
   q::VisionInput vision;
   t::Check(reader.Read(url, &vision, &error), "data URL read: " + error);
   t::Check(vision.grid_h == 4 && vision.grid_w == 4 && vision.patches.size() == 16 * q::kPatchFloats,
@@ -186,6 +187,14 @@ void TestLimitsAndInput() {
   t::Check(!reader.Read(url, &vision, &error) &&
                error.find("at most 32") != std::string::npos,
            "the 33rd image is refused: " + error);
+
+  gufo::core::ImageReadBudget shared;
+  shared.remaining_bytes = png.size();
+  q::ImageInputReader first(shared, q::kEmbeddingMaxImagePixels);
+  q::ImageInputReader next(shared, q::kEmbeddingMaxImagePixels);
+  t::Check(first.Read(url, &vision, &error), "first input fits the request budget");
+  t::Check(!next.Read(url, &vision, &error), "second input shares the request budget");
+  t::Check(next.images_read() == 0, "input counters remain separate");
 
   // A tall sliver: aspect ratio above 200 is an error, not a crash.
   q::RgbImage sliver;

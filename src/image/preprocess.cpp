@@ -339,21 +339,14 @@ bool PrepareVisionInput(const RgbImage& image, std::int64_t min_pixels,
   return Patchify(resized.rgb, resized.width, resized.height, out, error);
 }
 
-struct ImageInputReader::Budget {
-  gufo::core::ImageReadBudget budget;
-};
-
-ImageInputReader::ImageInputReader(std::int64_t max_pixels, std::int64_t min_pixels)
-    : budget_(std::make_unique<Budget>()),
-      min_pixels_(min_pixels),
-      max_pixels_(max_pixels) {}
-
-ImageInputReader::~ImageInputReader() = default;
+ImageInputReader::ImageInputReader(gufo::core::ImageReadBudget& budget,
+                                   std::int64_t max_pixels, std::int64_t min_pixels)
+    : budget_(budget), min_pixels_(min_pixels), max_pixels_(max_pixels) {}
 
 bool ImageInputReader::Read(std::string_view value, VisionInput* out,
                             std::string* error) {
   if (images_read_ >= kMaxImages) {
-    SetError(error, "requests accept at most 32 images");
+    SetError(error, "inputs accept at most 32 images");
     return false;
   }
   if (value.empty()) {
@@ -362,7 +355,7 @@ bool ImageInputReader::Read(std::string_view value, VisionInput* out,
   }
   std::vector<std::uint8_t> bytes;
   try {
-    bytes = gufo::core::ReadImageUrl(value, budget_->budget);
+    bytes = gufo::core::ReadImageUrl(value, budget_);
   } catch (const std::exception& failure) {
     SetError(error, std::string("cannot read image: ") + failure.what());
     return false;

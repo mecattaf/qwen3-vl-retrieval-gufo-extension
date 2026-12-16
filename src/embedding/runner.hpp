@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <functional>
 #include <gufo/ext/embeddings.hpp>
+#include <gufo/ext/image.hpp>
 #include <gufo/ext/options.hpp>
 #include <memory>
 #include <mutex>
@@ -161,6 +162,7 @@ public:
   [[nodiscard]] gufo::ext::EmbeddingStatus Prepare(
       const gufo::ext::EmbeddingInput& input,
       const gufo::ext::EmbeddingRequestOptions& request,
+      gufo::core::ImageReadBudget& budget,
       const std::optional<std::string>& instruction, Sequence* sequence,
       std::string* error) const;
 
