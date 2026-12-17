@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "name": "qwen3_vl_retrieval",
-  "version": "0.2.1",
-  "api_version": ">= 0.3.110, < 0.3.111",
+  "version": "0.2.2",
+  "api_version": ">= 0.3.111, < 0.3.112",
   "packages": [
     {"nix": "rocmPackages.hipblas"},
     {"nix": "rocmPackages.hipblaslt"}
