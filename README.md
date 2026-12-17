@@ -4,6 +4,10 @@ A [Gufo](https://github.com/gufo-org/gufo) extension (`qwen3_vl_retrieval`) that
 models from the official BF16 safetensors (optionally with the text trunk quantized to Q8_0 at load, below) on the GPU (HIP, gfx1151, for example AMD Ryzen AI Max APUs). Text and image
 inputs, one forward pass per input, no CPU provider.
 
+**0.2.1** shares the host image byte budget and deadline across the whole request. Each input still has
+a 32-image limit. When upgrading from 0.1.0, use `--qwen3-vl-weights bf16` to preserve the earlier reranker
+weights and model ID. The reranker defaults to Q8_0 and the embedding model defaults to BF16.
+
 | Model | Served as | Command | Endpoint | Output |
 |---|---|---|---|---|
 | [Qwen3-VL-Embedding-8B](https://huggingface.co/Qwen/Qwen3-VL-Embedding-8B) | `qwen3-vl-embedding-8b` | `gufo serve embedding` | `POST /v1/embeddings` | 4096-wide, L2-normalised vector: the last token's hidden state after the final norm |
@@ -63,7 +67,7 @@ gufo extension install https://github.com/mecattaf/qwen3-vl-retrieval-gufo-exten
 ```
 
 builds the module with your Gufo's own SDK (HIP, hipBLAS and hipBLASLt from the host ROCm installation are
-required; configure stops with a message if one is missing). Gufo API 0.3.76 or newer.
+required; configure stops with a message if one is missing). Use Gufo `e7b6c36e` with extension API 0.3.110.
 
 ## Serve
 
@@ -123,7 +127,7 @@ outputs; `tools/reference` the tools that produced them, `tools/kit` the device 
 
 ## Gufo compatibility
 
-Built and measured against Gufo v0.41.0 (`06aea4c`, API 0.3.76); `api_version` is `>= 0.3.76`. Four headers are
+0.2.1 bounds the API to `>= 0.3.110, < 0.3.111`. The GPU measurements refer to earlier versions on Gufo v0.41.0. Four headers are
 under `gufo/ext/experimental/` or `gufo/ext/families/` (no API promise); no promised equivalent exists in Gufo 0.41.0.
 
 | Header | Used for | Files |

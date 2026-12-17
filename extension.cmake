@@ -45,10 +45,8 @@ gufo_extension_target(
     Threads::Threads
 )
 
-# The Gufo SDK's HIP build finds these ROCm CMake packages (find_package
-# hip/hipblas/hipblaslt); the manifest's packages field names only pkg-config
-# modules, so the imported targets are checked here at configure. A missing
-# one would otherwise fail only at generate time, with a generic CMake error.
+# The manifest lists Nix inputs. Verify the SDK also exposes their CMake
+# targets here so a missing library gets a useful configure-time diagnostic.
 if(TARGET gufo_qwen3_vl_retrieval_hip)
   foreach(_qwen3_vl_retrieval_rocm IN ITEMS hip::host roc::hipblas roc::hipblaslt)
     if(NOT TARGET ${_qwen3_vl_retrieval_rocm})

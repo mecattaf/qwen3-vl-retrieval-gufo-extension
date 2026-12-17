@@ -1,8 +1,12 @@
 {
   "schema": 1,
   "name": "qwen3_vl_retrieval",
-  "version": "0.2.0",
-  "api_version": ">= 0.3.76",
+  "version": "0.2.1",
+  "api_version": ">= 0.3.110, < 0.3.111",
+  "packages": [
+    {"nix": "rocmPackages.hipblas"},
+    {"nix": "rocmPackages.hipblaslt"}
+  ],
   "entry": "qwen3_vl_retrieval_register",
   "registration_target": "gufo_qwen3_vl_retrieval",
   "depends": [],
