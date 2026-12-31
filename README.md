@@ -69,7 +69,7 @@ gufo extension install https://github.com/mecattaf/qwen3-vl-retrieval-gufo-exten
 ```
 
 builds the module with your Gufo's own SDK (HIP, hipBLAS and hipBLASLt from the host ROCm installation are
-required; configure stops with a message if one is missing). Use Gufo `1669d55c` with extension API 0.3.111 or later.
+required; configure stops with a message if one is missing). It needs a Gufo with extension API 0.3.111 or later; 0.2.4 was built and benchmarked on v0.46.0.
 
 ## Serve
 
