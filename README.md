@@ -4,7 +4,7 @@ A [Gufo](https://github.com/gufo-org/gufo) extension (`qwen3_vl_retrieval`) that
 models from the official BF16 safetensors (optionally with the text trunk quantized to Q8_0 at load, below) on the GPU (HIP, gfx1151, for example AMD Ryzen AI Max APUs). Text and image
 inputs, one forward pass per input, no CPU provider.
 
-**0.2.4** declares only the API floor (`>= 0.3.111`), so later Gufo revisions accept it. There is no code change. It includes Gufo experimental or family headers, which Gufo may change; if so, a later release fixes the build.
+**0.2.4** declares only the API floor (`>= 0.3.111`), so later Gufo revisions accept it. There is no code change. It includes Gufo experimental or family headers, which Gufo may change; if so, a later release fixes the build. It was built and benchmarked against Gufo v0.46.0: [embedding](docs/embedding/BENCHMARKS.md), [reranker](docs/reranker/BENCHMARKS.md).
 
 **0.2.2** shares the host image byte budget and deadline across the whole request. Each input still has
 a 32-image limit. When upgrading from 0.1.0, use `--qwen3-vl-weights bf16` to preserve the earlier reranker
