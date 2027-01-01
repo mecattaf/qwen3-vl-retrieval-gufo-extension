@@ -129,7 +129,9 @@ outputs; `tools/reference` the tools that produced them, `tools/kit` the device 
 
 ## Gufo compatibility
 
-The manifest declares API 0.3.111 or later; later 0.3 Gufo revisions accept it. The GPU measurements refer to earlier versions on Gufo v0.41.0. Four headers are
+The manifest declares API 0.3.111 or later; later 0.3 Gufo revisions accept it. The benchmarks
+([embedding](docs/embedding/BENCHMARKS.md), [reranker](docs/reranker/BENCHMARKS.md)) were measured with 0.2.4 on Gufo v0.46.0. The device
+results in `docs/QUALITY.md` and `docs/EVIDENCE.md` are from earlier versions on Gufo v0.41.0. Four headers are
 under `gufo/ext/experimental/` or `gufo/ext/families/` (no API promise); no promised equivalent exists in Gufo 0.41.0.
 
 | Header | Used for | Files |
